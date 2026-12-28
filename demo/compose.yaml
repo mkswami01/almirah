@@ -1,0 +1,13 @@
+# A demo with an invented family. Nothing is kept, and it is apart from a real Almirah on this computer.
+#   docker compose -f demo/compose.yaml up --build        then open http://localhost:8500
+#   docker compose -f demo/compose.yaml down --rmi local  removes it again
+name: almirah-demo
+services:
+  demo:
+    build: {context: .., dockerfile: demo/Dockerfile}
+    init: true
+    ports: ["127.0.0.1:${DEMO_PORT:-8500}:8500"]  # only this computer can open it
+    read_only: true
+    tmpfs: ["/tmp:mode=1777"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]

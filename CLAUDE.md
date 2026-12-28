@@ -3,6 +3,7 @@
 A family's documents, encrypted on a computer at home and sent on WhatsApp to the family members who ask. Python (FastAPI, LangGraph), a small Node part for WhatsApp, one web page.
 
 If someone asks you to set it up, update it or fix it, follow "Set it up for someone". If they ask you to change the code, go to "Change the code".
+If they only want to see what it does, run the demo: `docker compose -f demo/compose.yaml up --build`, then http://localhost:8500. Its family is invented, so you may look at it too.
 
 ## Always
 

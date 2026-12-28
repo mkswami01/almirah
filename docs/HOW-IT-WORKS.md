@@ -94,6 +94,7 @@ Reviewed in December 2026 by the AI that helped write it (Claude), not by an ind
 
 ## Changing it
 
+- `demo/demo.py` is the demo: this same code with an invented family. Instead of `link/agent.mjs` it has a pretend WhatsApp with the same rules, so change both together.
 - `./check.sh` runs every test. It needs [uv](https://docs.astral.sh/uv/), and `npm ci --ignore-scripts --omit=optional` in `app/link` once.
 - After changing `requirements.txt`, make the lock again: `uv pip compile requirements.txt -o requirements.lock --generate-hashes --universal --python-version 3.12 --no-header`
 - Downloads in the `Dockerfile` are pinned with checksums. Change the version and both checksums together.

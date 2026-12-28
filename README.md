@@ -19,6 +19,21 @@ where Indian families lock their papers.
 - **Keeps documents at home:** no cloud AI ever gets a document, a title or an answer.
 - **Shows you everything:** who got what, and what the agent did with each message.
 
+## Try it first
+
+A demo with an invented family runs on your computer with one command. It uses the real page and rules, but no WhatsApp, no AI and no real documents:
+
+```bash
+git clone https://github.com/mkswami01/almirah
+cd almirah
+docker compose -f demo/compose.yaml up --build
+```
+
+Then open http://localhost:8500 and text Almirah as the admin, as mom, or as somebody who isn't in the vault. Nothing is kept: every start is new.
+Without Docker, with [uv](https://docs.astral.sh/uv/): `uv run --no-project --python 3.12 --with-requirements requirements.txt demo/demo.py`
+
+![The demo: Meena asks for her husband's health insurance and gets it](docs/demo.png)
+
 ![Documents, with search and filters](docs/documents.png)
 
 ## Before you start
@@ -34,7 +49,7 @@ Please know this first:
 - **WhatsApp doesn't allow it.** Almirah uses [Baileys](https://github.com/WhiskeySockets/Baileys), an unofficial library, so the agent's number could be banned. Don't use a number you can't lose.
 - **Answers travel through WhatsApp** and stay on the phones that get them. The agent deletes its own after an hour, but saved copies remain.
 - **If you lose the passphrase, the documents are gone.** Nobody can recover it.
-- **It is new.** It has run on x64 Linux only; Docker on a Mac, Windows or arm64 hasn't been tried. It hasn't had a full security review.
+- **It is new.** It has run on x64 Linux only; Docker on a Mac, Windows or arm64 hasn't been tried. Its security was reviewed by the AI that helped write it, not by an independent expert: see [what it doesn't protect against](docs/HOW-IT-WORKS.md#what-it-doesnt-protect-against).
 
 ## Install it
 

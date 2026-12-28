@@ -86,4 +86,5 @@ def front():
     return RedirectResponse("/vault")
 
 
-app.include_router(vault_page.make(vault, store, agent, papers, door, settings, from_page))
+page = vault_page.make(vault, store, agent, papers, door, settings, from_page)
+app.include_router(page)

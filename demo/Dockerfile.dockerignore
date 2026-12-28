@@ -1,0 +1,11 @@
+# Only what the demo needs goes in
+*
+!requirements.lock
+!app/*.py
+!app/vault.html
+!app/vault.js
+!demo/demo.py
+!demo/chat.html
+!demo/chat.js
+app/test_*.py
+**/._*

@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Try Almirah</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1325);--ink:light-dark(#151a33,#eceffb);--quiet:light-dark(#545d7e,#a9b2d6);--soft:light-dark(#f1f4fb,#191f3c);--main:light-dark(#1f2f7a,#b3c0f8);--on:light-dark(#fff,#0f1325);--rule:light-dark(#dde2ef,#2b3460);--edge:light-dark(#aab2cc,#56629a);--side:light-dark(#1f2f7a,#171f47);--gold:#ffc53d}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;height:100vh;height:100dvh;display:grid;grid-template:auto minmax(0,1fr)/300px minmax(0,1fr);background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+:focus-visible{outline:3px solid var(--main);outline-offset:2px}header :focus-visible{outline-color:var(--gold)}
+header{grid-column:1/-1;background:var(--side);color:#fff;display:flex;align-items:center;gap:10px 24px;padding:14px 20px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:9px}.brand svg{height:32px;width:auto;display:block}.brand svg+svg{height:25px}.box{fill:var(--gold)}.pen{fill:none;stroke:#fff;stroke-width:9.5}
+header p{margin:0;flex:1 1 320px;color:#d5dcf8}header a{color:#2b1d00;background:var(--gold);font-weight:600;font-size:14px;text-decoration:none;padding:9px 16px;border-radius:6px;white-space:nowrap}
+nav{border-right:1px solid var(--rule);overflow:auto;padding:14px 10px}nav h1{font-size:15px;margin:0 10px 8px}
+nav button{all:unset;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 8px;width:100%;padding:10px;border-radius:6px;cursor:pointer}nav button:hover{background:var(--soft)}nav button[aria-current]{background:var(--main);color:var(--on)}
+nav button:focus-visible{outline:3px solid var(--main);outline-offset:2px}nav b{font-weight:600}nav small{grid-column:1/-1;font-size:13px;color:var(--quiet)}nav [aria-current] small{color:inherit}
+nav i{font-style:normal;font-size:12px;font-weight:700;background:var(--gold);color:#2b1d00;border-radius:10px;padding:1px 8px;align-self:center}
+main{display:grid;grid-template-rows:minmax(0,1fr) auto}
+#said{overflow:auto;padding:24px clamp(16px,4vw,48px);display:flex;flex-direction:column;gap:10px}
+#said>p{margin:auto;max-width:30em;text-align:center;color:var(--quiet)}
+.m{max-width:min(520px,86%);padding:9px 13px;border-radius:10px;background:var(--soft);white-space:pre-line;overflow-wrap:anywhere;align-self:flex-start}.m.mine{align-self:flex-end;background:var(--main);color:var(--on)}
+.m img{display:block;width:100%;height:auto;border-radius:6px;margin:2px 0 8px}.m time{display:block;font-size:12px;color:var(--quiet);text-align:right}.mine time{color:inherit}
+.m.why{align-self:center;background:none;border:1px dashed var(--edge);color:var(--quiet);font-size:14px;text-align:center}
+#write{border-top:1px solid var(--rule);padding:12px clamp(16px,4vw,48px) max(14px,env(safe-area-inset-bottom))}
+#try{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+button.b{font:600 14px system-ui,sans-serif;min-height:38px;padding:0 14px;border-radius:6px;border:1px solid var(--edge);background:var(--bg);color:var(--main);cursor:pointer}button.b:hover{background:var(--soft)}button.b.main{background:var(--main);border-color:var(--main);color:var(--on);min-height:44px}
+form{display:flex;gap:8px}input{flex:1;min-height:44px;padding:8px 12px;font:16px system-ui,sans-serif;color:inherit;background:var(--bg);border:1px solid var(--edge);border-radius:6px}input::placeholder{color:var(--quiet);opacity:1}
+#note{margin:10px 0 0;font-size:13px;color:var(--quiet)}
+@media(max-width:760px){body{grid-template:auto auto minmax(0,1fr)/minmax(0,1fr)}header{padding:10px 16px}header p{display:none}header{justify-content:space-between;flex-wrap:nowrap}
+nav{border:0;border-bottom:1px solid var(--rule);padding:8px}#phones{display:flex;gap:4px}nav h1,nav small{display:none}nav button{width:auto;flex:none;grid-template-columns:auto auto;min-height:44px;align-items:center}
+#try{flex-wrap:nowrap;overflow-x:auto;margin-inline:-16px;padding-inline:16px}button.b{flex:none;min-height:44px}#said{padding-block:16px}#note{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand" role="img" aria-label="Almirah"><svg viewBox="0 0 64 64" aria-hidden="true"><path class="box" fill-rule="evenodd" d="M13 4h17.5v50H20v6h-7v-6a4 4 0 0 1-4-4V8a4 4 0 0 1 4-4zM33.5 4H51a4 4 0 0 1 4 4v42a4 4 0 0 1-4 4v6h-7v-6H33.5zM23 23v13h3.5V23zM39.5 12v30h10V12z"/></svg><svg viewBox="0 0 278 76" aria-hidden="true"><path class="pen" d="M39.25 26V70M4.75 48a17.25 17.25 0 1 0 34.5 0a17.25 17.25 0 1 0-34.5 0M57.75 6V70M76.25 26V70M76.25 43.25a12.5 12.5 0 0 1 25 0V70M101.25 43.25a12.5 12.5 0 0 1 25 0V70M144.75 26V70M144.75 8V18M163.25 26V70M163.25 43.25a12.5 12.5 0 0 1 12.5-12.5h4.5M225 26V70M190.5 48a17.25 17.25 0 1 0 34.5 0a17.25 17.25 0 1 0-34.5 0M243.5 6V70M243.5 45.25a14.5 14.5 0 0 1 29 0V70"/></svg></div>
+  <p>A demo with an invented family. Pick a phone and text Almirah; each person gets only what they may see.</p>
+  <a href="/demo/admin" target="_blank" rel="noopener">Open the admin's page</a>
+</header>
+<nav aria-label="Phones"><h1>Whose phone?</h1><div id="phones"></div></nav>
+<main>
+  <div id="said" role="log" aria-label="Chat with Almirah" tabindex="0"></div>
+  <div id="write">
+    <div id="try"></div>
+    <form id="form"><input id="text" aria-label="Message" autocomplete="off" maxlength="500"><button class="b main">Send</button></form>
+    <p id="note">Nothing here reaches WhatsApp or an AI. In the real one, a model at home also helps with loosely worded messages. If you lock the vault, its passphrase is “<span id="pass"></span>”.</p>
+  </div>
+</main>
+<script src="/demo.js"></script>
+</body>
+</html>
