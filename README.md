@@ -137,3 +137,10 @@ The model goes in `~/local-model`, with [llama.cpp](https://github.com/ggml-org/
 
 - [How it works](docs/HOW-IT-WORKS.md): what is encrypted, who sees what, what an AI gets, and the code.
 - [What's next](TODO.md)
+
+## Licence
+
+[MIT](LICENSE): use it, change it and share it, as long as you keep the copyright notice. It comes without any warranty. The parts it downloads,
+such as the model, Baileys and Claude Code, have their own licences and terms.
+
+Almirah isn't connected with WhatsApp, Meta or Anthropic.

@@ -22,7 +22,8 @@ This project comes first: other people rely on it.
 - [ ] A demo with an invented family, without WhatsApp.
 - [ ] Security review.
 - [x] A README for strangers, screenshots.
-- [ ] License, automatic tests on GitHub.
+- [x] Licence: MIT.
+- [ ] Automatic tests on GitHub.
 - [x] A fresh history with GitHub's private email address.
 
 ## Ideas, not decided
