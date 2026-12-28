@@ -1,0 +1,31 @@
+# Almirah in Docker.
+#   docker compose build
+#   docker compose run --rm almirah .venv/bin/python app/get_model.py    the local model, 3.3 GB, once
+#   docker compose up -d
+#   docker compose logs almirah                                          shows the setup code
+#   docker compose exec almirah claude auth login                         only to use your Claude subscription
+# "docker compose down" keeps your documents. "down -v" DELETES them.
+name: almirah
+services:
+  almirah:
+    build: .
+    image: almirah
+    restart: unless-stopped
+    init: true
+    ports: ["${ALMIRAH_PORT:-8443}:8443"]
+    environment:
+      ALMIRAH_ADDRESS: "${ALMIRAH_ADDRESS:-}"        # this computer's address at home, such as 192.168.1.20
+      ALMIRAH_PORT: "${ALMIRAH_PORT:-8443}"
+      TZ: "${TZ:-UTC}"                               # your time zone, such as Asia/Kolkata: reminders wait until 8 in the morning
+      CLAUDE_CODE_OAUTH_TOKEN: "${CLAUDE_CODE_OAUTH_TOKEN:-}"  # optional: your Claude subscription, see README.md
+    volumes: ["data:/data", "models:/models", "claude:/claude"]
+    extra_hosts: ["host.docker.internal:host-gateway"]  # a model you already run on this computer
+    read_only: true
+    tmpfs: ["/tmp:mode=1777"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging: {driver: json-file, options: {max-size: 5m, max-file: "2"}}
+volumes:
+  data:
+  models:
+  claude:  # Claude Code's own sign-in, if you use it

@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Almirah</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Cstyle%3Epath%7Bfill:%231f2f7a%7D%40media(prefers-color-scheme:dark)%7Bpath%7Bfill:%23ffc53d%7D%7D%3C/style%3E%3Cpath fill-rule=%22evenodd%22 d=%22M13 4h17.5v50H20v6h-7v-6a4 4 0 0 1-4-4V8a4 4 0 0 1 4-4zM33.5 4H51a4 4 0 0 1 4 4v42a4 4 0 0 1-4 4v6h-7v-6H33.5zM23 23v13h3.5V23zM39.5 12v30h10V12z%22/%3E%3C/svg%3E">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1325);--ink:light-dark(#151a33,#eceffb);--quiet:light-dark(#545d7e,#a9b2d6);--soft:light-dark(#f1f4fb,#191f3c);--main:light-dark(#1f2f7a,#b3c0f8);--on:light-dark(#fff,#0f1325);--rule:light-dark(#dde2ef,#2b3460);--edge:light-dark(#aab2cc,#56629a);--side:light-dark(#1f2f7a,#171f47);--gold:#ffc53d;
+--bad:light-dark(#a32020,#ff9d94);--badsoft:light-dark(#fdeceb,#43201f);--warn:light-dark(#7a4d00,#ffcf66);--warnsoft:light-dark(#fff2d2,#3b2f12);--good:light-dark(#1b6b41,#7fd6a4)}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html{scrollbar-gutter:stable}
+body{margin:0;display:grid;min-height:100vh;min-height:100dvh;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+h1{font-size:26px;line-height:1.2;letter-spacing:-.01em;margin:0}h2{font-size:17px;line-height:1.3;margin:0 0 6px}h3{font-size:15px;margin:0}p{margin:0 0 14px;overflow-wrap:anywhere}a{color:var(--main)}small,.small,.hint{font-size:13px}
+.quiet,.hint,small{color:var(--quiet)}.hint{font-weight:400;display:block}
+:focus-visible{outline:3px solid var(--main);outline-offset:2px}
+
+/* The side */
+aside{background:var(--side);color:#fff;display:flex;flex-direction:column}aside :focus-visible{outline-color:var(--gold)}
+.brand{display:flex;align-items:center;gap:9px}.brand svg{height:34px;width:auto;display:block}.brand svg+svg{height:26px}
+.box{fill:var(--gold)}.handle{fill:var(--side)}.pen{fill:none;stroke:#fff;stroke-width:9.5}
+.app{grid-template-columns:232px minmax(0,1fr)}
+.app aside{position:sticky;top:0;height:100vh;height:100dvh;padding:22px 12px 16px}.app .brand{padding:0 10px 22px}.app .line{display:none}
+nav{display:grid;gap:2px}
+nav a{display:flex;align-items:center;gap:12px;min-height:42px;padding:0 10px;border-radius:6px;color:#d5dcf8;text-decoration:none;font-weight:500}
+nav a:hover{background:#ffffff14}nav a[aria-current]{background:#ffffff24;color:#fff;font-weight:600}nav a[aria-current] svg{stroke:var(--gold)}
+svg.i,nav svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
+#foot{margin-top:auto;padding:0 10px;display:grid;gap:12px;font-size:13px;color:#d5dcf8}
+#foot button{border-color:#ffffff59;color:#fff;background:none;width:100%}#foot button:hover{background:#ffffff14}
+.dot{display:flex;align-items:center;gap:8px}.dot::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--gold);flex:none}.dot.on::before{background:#5fd694}
+
+/* Before you're in */
+.gate{grid-template-columns:minmax(280px,38%) minmax(0,1fr)}
+.gate aside{padding:clamp(24px,4vw,56px);justify-content:center}.gate nav,.gate #foot{display:none}
+.gate .brand{gap:14px}.gate .brand svg{height:clamp(44px,5.5vw,76px)}.gate .brand svg+svg{height:clamp(32px,4.1vw,56px)}
+.line{font-size:clamp(17px,1.7vw,22px);line-height:1.35;margin:22px 0 0;max-width:18em}
+.gate main{align-self:center;justify-self:center;width:100%;max-width:528px;padding:40px 24px}.gate h1,.gate h2{font-size:26px;line-height:1.2;margin-bottom:10px}
+.gate main button.main{width:100%}
+.step{font-weight:600;color:var(--main);margin:0 0 6px}
+.scan{width:240px;max-width:100%;height:auto;display:block;border-radius:6px;background:#fff;margin:0 0 12px}
+#door{display:grid;gap:28px}#door form{border-top:1px solid var(--rule);padding-top:28px}#byphone[hidden]+form{border:0;padding:0}#door form h2{font-size:18px}#byphone[hidden]+form h2{font-size:26px}
+
+/* The parts */
+.app main{padding:32px clamp(20px,3.5vw,48px) 72px;max-width:1180px;width:100%}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px 20px;flex-wrap:wrap;margin-bottom:22px;min-height:42px}.top p{margin:4px 0 0}
+section>section,.part{margin-top:36px}
+button,.button{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 16px;font:600 14px system-ui,sans-serif;border-radius:6px;border:1px solid var(--edge);background:var(--bg);color:var(--main);cursor:pointer;text-decoration:none;white-space:nowrap}
+button:hover,.button:hover{background:var(--soft)}button.main{background:var(--main);border-color:var(--main);color:var(--on)}button.main:hover{filter:brightness(1.12)}button:disabled{opacity:.55;cursor:default}
+button.bad{color:var(--bad)}button.danger{background:light-dark(#a32020,#ff9d94);border-color:transparent}button.plain{border:0;background:none;padding:0 8px;min-height:36px}
+.row{display:flex;flex-wrap:wrap;gap:8px}.row>label{flex:1 1 130px}
+label{display:block;margin-bottom:16px;font-weight:600}
+input,select{display:block;width:100%;min-height:42px;margin-top:5px;padding:8px 11px;font:16px system-ui,sans-serif;color:inherit;background:var(--bg);border:1px solid var(--edge);border-radius:6px}input::placeholder{color:var(--quiet);opacity:1}
+input[type=file]{padding:9px;font-size:14px}
+fieldset{border:0;margin:0 0 16px;padding:0}legend{padding:0;font-weight:600}
+.tick{display:flex;align-items:center;gap:12px;min-height:40px;margin:0;font-weight:400}.tick input{width:20px;height:20px;min-height:0;margin:0;flex:none;accent-color:var(--main)}
+.choice{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--rule);border-radius:6px;padding:12px 14px;margin:0 0 8px;cursor:pointer}.choice:has(input:checked){border-color:var(--main);background:var(--soft)}
+.choice input{width:18px;height:18px;min-height:0;margin:2px 0 0;flex:none;accent-color:var(--main)}
+.bad{color:var(--bad)}
+.pill{display:inline-block;padding:2px 9px;border-radius:4px;font-size:13px;font-weight:600;white-space:nowrap;background:var(--soft);color:var(--ink)}.pill.bad{background:var(--badsoft);color:var(--bad)}.pill.warn{background:var(--warnsoft);color:var(--warn)}
+.none{padding:36px 20px;text-align:center;color:var(--quiet);border:1px dashed var(--edge);border-radius:8px;margin:0}
+
+/* Lists */
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}.tools>*{margin:0;width:auto;font-size:15px}.tools input{flex:1 1 220px}
+@media(pointer:coarse){.tools>*{font-size:16px}}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:13px;font-weight:600;color:var(--quiet);padding:0 12px 8px 0;border-bottom:1px solid var(--edge);white-space:nowrap}
+th button{all:unset;cursor:pointer;color:inherit}th button:focus-visible{outline:3px solid var(--main);outline-offset:2px}th button:hover{color:var(--ink)}th[aria-sort] button::after{content:" ↑"}th[aria-sort=descending] button::after{content:" ↓"}
+td{padding:11px 12px 11px 0;border-bottom:1px solid var(--rule);overflow-wrap:anywhere}td small{display:block}td:last-child,th:last-child{padding-right:0}
+tr.go{position:relative;cursor:pointer}tr.go:hover td{background:var(--soft)}
+.go td:first-child button{all:unset;cursor:pointer;font-weight:600}.go td:first-child button::after{content:"";position:absolute;inset:0}.go td:first-child button:focus-visible::after{outline:3px solid var(--main);outline-offset:-3px}
+td select{margin:0;min-height:38px;font-size:15px;max-width:260px}td b{font-weight:600}
+.when{white-space:nowrap}
+
+/* Overview */
+.two{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:40px}
+.list{list-style:none;margin:0;padding:0;border-top:1px solid var(--rule)}
+.list li{display:flex;align-items:center;gap:6px 14px;padding:12px 0;border-bottom:1px solid var(--rule)}.list li>div{flex:1}.list b{font-weight:600;display:block;overflow-wrap:anywhere}
+.facts{margin:0;border-top:1px solid var(--rule)}.facts>div{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:12px;padding:11px 0;border-bottom:1px solid var(--rule)}.facts dt{color:var(--quiet)}.facts dd{margin:0;overflow-wrap:anywhere}
+.facts .row{margin-top:6px}
+
+/* Settings */
+.set{display:grid;grid-template-columns:minmax(0,260px) minmax(0,560px);gap:16px 48px;padding:28px 0;border-top:1px solid var(--rule)}.set>div:first-child p{color:var(--quiet);font-size:14px;margin:0}
+details.own{margin:0 0 16px}.own summary{cursor:pointer;padding:10px 0;font-weight:600;color:var(--main)}
+#result{min-height:24px;font-weight:600;margin:12px 0 0}#result:empty{display:none}#hybrid{margin:16px 0 8px}code{font-size:14px;background:var(--soft);padding:8px 10px;border-radius:6px;display:block;overflow-wrap:anywhere}
+#changing{margin-top:20px}
+
+/* Activity */
+#list h2{font-size:14px;color:var(--quiet);margin:26px 0 8px}
+#list details{border-top:1px solid var(--rule)}
+#list summary{display:grid;grid-template-columns:5.5em minmax(0,1fr) auto;gap:12px;align-items:baseline;padding:11px 0;cursor:pointer;list-style:none}#list summary::-webkit-details-marker{display:none}#list summary:hover{background:var(--soft)}
+#list b{font-weight:600;overflow-wrap:anywhere}#list time{color:var(--quiet);font-size:13px}#list summary small{display:block}
+#list ol{list-style:none;margin:2px 0 18px 5.5em;padding:0 0 0 12px}
+#list li{display:grid;grid-template-columns:4.5em minmax(0,1fr);gap:12px;padding:6px 0}#list li p{margin:0;white-space:pre-line}#list li strong{display:block;font-weight:600}
+#list .said p{background:var(--soft);padding:10px 12px;border-radius:6px;margin-top:4px}
+
+/* The panel, the question and the note */
+dialog{color:inherit;background:var(--bg);border:0;padding:0}dialog::backdrop{background:#0b102b80}
+#panel{margin:0 0 0 auto;width:min(480px,100vw);max-width:none;height:100vh;height:100dvh;max-height:none;box-shadow:-8px 0 32px #0b102b33}
+#panel>div{min-height:100%;padding:24px 26px 32px}
+#panel header{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:20px}#panel header p{margin:3px 0 0;color:var(--quiet)}#panel h2{font-size:21px;margin:0;overflow-wrap:anywhere}#panel h3{margin:26px 0 8px}
+#close{border:0;padding:0;width:40px;flex:none;margin:-6px -10px 0 0}
+#panelsay{background:var(--badsoft);color:var(--bad);font-weight:600;padding:10px 12px;border-radius:6px}#panelsay:empty{display:none}
+#panel .end{margin-top:24px;padding-top:20px;border-top:1px solid var(--rule)}
+.check{background:var(--warnsoft);border-radius:8px;padding:16px 16px 18px;margin-bottom:22px}.check h3{margin:0 0 8px!important}.check p{margin-bottom:8px}.check label{margin-bottom:12px}
+.file{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--rule)}.file span{flex:1}
+#ask{margin:auto;width:min(420px,calc(100vw - 32px));border-radius:10px;padding:24px}#ask p{font-size:16px;margin-bottom:20px}#ask .row{justify-content:flex-end}
+#say{position:fixed;inset:auto auto 24px 50%;translate:-50% 0;margin:0;border:0;width:max-content;max-width:calc(100vw - 32px);padding:12px 18px;border-radius:8px;background:light-dark(#151a33,#eceffb);color:light-dark(#fff,#151a33);font-weight:600;box-shadow:0 6px 24px #0b102b40}
+#say.bad{background:light-dark(#8f1b1b,#ffb4ac);color:light-dark(#fff,#3a0c0a)}
+
+@media(max-width:960px){.two{grid-template-columns:minmax(0,1fr);gap:36px}.set{grid-template-columns:minmax(0,1fr)}.app{grid-template-columns:200px minmax(0,1fr)}}
+@media(max-width:720px){
+.app,.gate{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr}
+.app aside{position:static;height:auto;flex-direction:row;align-items:center;justify-content:space-between;padding:10px 16px}.app .brand{padding:0}.app .brand svg{height:28px}.app .brand svg+svg{height:21px}
+#foot{margin:0;padding:0}#foot .dot{display:none}#foot button{min-height:36px}
+nav{position:fixed;inset:auto 0 0;z-index:2;grid-template-columns:repeat(6,minmax(0,1fr));gap:0;background:var(--side);padding:4px 4px max(4px,env(safe-area-inset-bottom))}
+nav a{flex-direction:column;gap:2px;justify-content:center;min-height:50px;padding:0;font-size:11px}
+.app main{padding:22px 16px 104px}#say{bottom:80px}
+.gate aside{padding:24px}.gate .line{margin-top:10px;font-size:16px}.gate main{align-self:start;padding:28px 16px 48px}
+button,.button{min-height:44px}
+thead{display:none}table,tbody{display:block}tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:12px 0;border-bottom:1px solid var(--rule)}tbody tr:first-child{border-top:1px solid var(--rule)}
+td{border:0;padding:0}td:first-child{grid-column:1}td.side{grid-column:2;grid-row:1;text-align:right}td:not(:first-child):not(.side){grid-column:1/-1;color:var(--quiet);font-size:14px}td:empty,td.wide{display:none!important}td select{max-width:none;color:var(--ink);margin-top:6px}
+#list summary{grid-template-columns:minmax(0,1fr) auto}#list summary time{grid-column:1/-1;margin-bottom:-10px}#list ol{margin-left:0;padding:0}
+#panel>div{padding:20px 16px 32px}.list li.do{flex-wrap:wrap}.list li.do .pill{margin-right:auto}.tools input{flex:1 1 100%}.tools select{flex:1 1 40%}.list li.do>div{flex:1 1 100%}}
+</style>
+</head>
+<body class="gate">
+<aside>
+  <div class="brand" role="img" aria-label="Almirah"><svg viewBox="0 0 64 64" aria-hidden="true"><path class="box" fill-rule="evenodd" d="M13 4h17.5v50H20v6h-7v-6a4 4 0 0 1-4-4V8a4 4 0 0 1 4-4zM33.5 4H51a4 4 0 0 1 4 4v42a4 4 0 0 1-4 4v6h-7v-6H33.5zM23 23v13h3.5V23zM39.5 12v30h10V12z"/><path class="handle" d="M23 23h3.5v13H23z"/></svg><svg viewBox="0 0 278 76" aria-hidden="true"><path class="pen" d="M39.25 26V70M4.75 48a17.25 17.25 0 1 0 34.5 0a17.25 17.25 0 1 0-34.5 0M57.75 6V70M76.25 26V70M76.25 43.25a12.5 12.5 0 0 1 25 0V70M101.25 43.25a12.5 12.5 0 0 1 25 0V70M144.75 26V70M144.75 8V18M163.25 26V70M163.25 43.25a12.5 12.5 0 0 1 12.5-12.5h4.5M225 26V70M190.5 48a17.25 17.25 0 1 0 34.5 0a17.25 17.25 0 1 0-34.5 0M243.5 6V70M243.5 45.25a14.5 14.5 0 0 1 29 0V70"/></svg></div>
+  <p class="line">Your family's documents, one message away.</p>
+  <nav id="nav" aria-label="Parts of Almirah">
+    <a href="#overview" data-to="overview"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 9.5 10 3.500l7 6V17h-4.500v-4.500h-5V17H3z"/></svg>Overview</a>
+    <a href="#documents" data-to="documents"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 2.500h6.500L15.5 6.500v11H5zM11.5 2.500v4h4M8 10.500h5M8 13.500h5"/></svg>Documents</a>
+    <a href="#people" data-to="people"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 9.500a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM2 17c0-3 2.3-5 5.5-5s5.5 2 5.5 5M13 3.800a3 3 0 0 1 0 5.400M15 12.500c1.9.7 3 2.3 3 4.5"/></svg>People</a>
+    <a href="#whatsapp" data-to="whatsapp"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3.500h14v10.500H9.500L6 17v-3H3zM6.5 7.500h7M6.5 10.500h4"/></svg>WhatsApp</a>
+    <a href="#activity" data-to="activity"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 10h3.500l2.5-6 4 12 2.5-6H18"/></svg>Activity</a>
+    <a href="#settings" data-to="settings"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h6M13 6h4M3 14h2M9 14h8M11 8a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM7 16a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/></svg>Settings</a>
+  </nav>
+  <div id="foot"><span class="dot" id="live"></span><button data-do="lock">Lock vault</button></div>
+</aside>
+<main>
+<form id="setup" hidden>
+  <p class="step">Step 1 of 4</p>
+  <h1>Set up Almirah</h1>
+  <p>Enter the setup code. It's shown on the computer where you started Almirah, so nobody else on your network can do this before you.</p>
+  <label>Setup code<input id="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD-EFGH" required></label>
+  <button class="main">Continue</button>
+</form>
+
+
+<div id="door" hidden>
+  <section id="byphone">
+    <h2>Sign in with your phone</h2>
+    <p>Scan this with the camera of the admin's phone. WhatsApp opens with a message to the agent. Send it, and this page opens.</p>
+    <img id="phoneqr" class="scan" alt="Code to sign in with your phone">
+    <p><a id="phonelink" rel="noreferrer">On your phone already? Open WhatsApp</a></p>
+    <button id="again" hidden>Show a new code</button>
+  </section>
+  <form id="open">
+    <h2 id="openword"></h2>
+    <p id="openwhy"></p>
+    <label>Passphrase<input id="pass" type="password" autocomplete="current-password" required></label>
+    <button class="main">Open</button>
+  </form>
+</div>
+
+
+<div id="none" hidden>
+  <form id="create">
+    <p class="step">Step 2 of 4</p>
+    <h2>Choose your passphrase</h2>
+    <p>It locks your documents, and opens this page when WhatsApp isn't working. Four or five random words work well. Write it on paper and keep it safe. <b>If you lose it, nobody can open the vault, not even you.</b></p>
+    <label>Passphrase (12 characters or more)<input id="new1" type="password" autocomplete="new-password" minlength="12" required></label>
+    <label>The same again<input id="new2" type="password" autocomplete="new-password" required></label>
+    <button class="main">Continue</button>
+  </form>
+  <form id="restore" class="part">
+    <h2>Or restore a backup</h2>
+    <label>Backup file<input id="oldfile" type="file" accept=".zip" required></label>
+    <label>Its passphrase<input id="oldpass" type="password" autocomplete="off" required></label>
+    <button>Restore</button>
+  </form>
+</div>
+
+
+<div id="inside" hidden>
+  <section data-tab="overview">
+    <div class="top"><div><h1 id="headline"></h1><p class="quiet" id="count"></p></div></div>
+    <div class="two">
+      <div>
+        <div id="todo"><h2>Needs your attention</h2><ul class="list" id="attention"></ul></div>
+        <div class="part" id="recent"><h2>Recently sent</h2><ul class="list" id="log"></ul><p style="margin-top:12px"><button id="alllog">Show all</button></p></div>
+      </div>
+      <div><h2>Status</h2><dl class="facts" id="status"></dl></div>
+    </div>
+  </section>
+
+  <section data-tab="documents">
+    <div class="top"><h1>Documents</h1><button id="adddoc" class="main">Add a document</button></div>
+    <div class="tools" id="doctools"><input id="find" type="search" placeholder="Search documents" aria-label="Search documents" autocomplete="off"><select id="whose" aria-label="Whose"></select>
+      <select id="state" aria-label="Show"><option value="">Any status</option><option value="check">To check</option><option value="soon">Expired or expiring soon</option></select></div>
+    <table id="doctable"><thead><tr><th data-by="title"><button>Document</button></th><th data-by="person"><button>Belongs to</button></th><th data-by="expiry"><button>Expires</button></th><th>Files</th><th>Status</th></tr></thead><tbody id="docs"></tbody></table>
+    <p class="none" id="nodocs"></p>
+  </section>
+
+  <section data-tab="people">
+    <div class="top"><h1>People</h1><div class="row"><button id="addfamily">Add a family</button><button id="addperson" class="main">Add a person</button></div></div>
+    <table id="peopletable"><thead><tr><th>Name</th><th>WhatsApp number</th><th>Family</th><th>Access</th></tr></thead><tbody id="people"></tbody></table>
+    <p class="none" id="nopeople">Nobody yet. Start by adding yourself.</p>
+    <div class="part"><h2>Families</h2><p class="quiet">People see only the documents of their own family. You see everything.</p>
+      <table><thead><tr><th>Family</th><th>Members</th></tr></thead><tbody id="families"></tbody></table></div>
+  </section>
+
+  <section data-tab="whatsapp">
+    <div class="top" id="watop"><h1>WhatsApp</h1></div>
+    <p class="step" id="step" hidden></p>
+    <h2 id="whatword">WhatsApp</h2>
+    <p id="agent"></p>
+    <img id="qr" class="scan" alt="Code to connect the agent's number" hidden>
+    <button id="connect" class="main" hidden>Connect the agent's number</button>
+    <div id="claim" hidden>
+      <img id="claimqr" class="scan" alt="Code to send the agent a message from your phone">
+      <p><a id="claimlink" rel="noreferrer">On your phone already? Open WhatsApp</a></p>
+    </div>
+    <div id="linked" hidden>
+      <div class="row"><button id="other">Change the admin's number</button><button id="disconnect" class="bad">Disconnect the agent</button></div>
+      <form id="changeadmin" class="part" hidden>
+        <label>Passphrase<span class="hint">The admin can see every document, so this needs it again.</span><input id="adminpass" type="password" autocomplete="off" required></label>
+        <button class="main">Show the code</button>
+      </form>
+    </div>
+    <p style="margin-top:12px"><button id="later" hidden>Do this later</button></p>
+  
+  </section>
+  <section data-tab="whatsapp"><div id="grouping" class="part" hidden>
+    <div class="top"><h2 style="margin:0">Groups</h2><button id="look">Look for groups</button></div>
+    <p>Add the agent's number to a WhatsApp group. It asks you on WhatsApp before it answers there, or choose here whose documents it may send. To ask, people tag it: “@Almirah dad's passport”. Only people in your vault get an answer, but <b>everyone in the group sees it</b>. Messages that don't tag it are ignored.</p>
+    <table id="grouptable"><thead><tr><th>Group</th><th>People</th><th>Sends documents of</th></tr></thead><tbody id="groups"></tbody></table>
+    <p class="none" id="nogroups">The agent isn't in any group.</p>
+  </div></section>
+
+  <section data-tab="activity">
+    <div class="top"><div><h1>Activity</h1><p class="quiet">What the agent did with each message in the last seven days. It's encrypted, and document numbers are never recorded.</p></div></div>
+    <div class="tools"><select id="which" aria-label="Show"><option value="">All messages</option><option value="look">Not answered</option><option value="you">Yours</option><option value="family">Family's</option></select><button id="reload">Refresh</button><button id="clear" class="bad">Delete all</button></div>
+    <div id="list"></div>
+  </section>
+
+  <section data-tab="settings">
+    <div class="top"><h1>Settings</h1></div>
+    <div class="set"><div><h2>AI</h2><p>What works out a message that the plain rules don't understand.</p></div><div><form id="ai">
+      <fieldset><legend style="margin-bottom:8px">Who works out what a message asks for?</legend>
+        <label class="choice"><input type="radio" name="mode" value="local"><span>Local<span class="hint">A model at home does everything. Nothing goes to an AI company.</span></span></label>
+        <label class="choice"><input type="radio" name="mode" value="hybrid"><span>Hybrid<span class="hint">A cloud AI gets the message, with the names I recognise and long numbers hidden. It's better with loosely worded messages. If it doesn't answer, the local model takes over.</span></span></label>
+      </fieldset>
+      <p>Either way, documents are only read at home. A cloud AI never gets a document, a title or an answer.</p>
+      <div id="hybrid">
+        <label>Service<select id="service"><option value="code">Claude, with your subscription</option><option value="claude">Claude, with an API key</option><option value="openai">Another service (works like OpenAI's)</option></select></label>
+        <div id="plan">
+          <p>This runs Claude Code on this computer. Sign in to it there once, with this command. Almirah never sees your sign-in.</p>
+          <p><code id="signin"></code></p>
+          <p>A subscription is only for your own messages. Your family's stay on the local model.</p>
+        </div>
+        <div id="cloud">
+          <label>API endpoint<input id="url" type="url" autocomplete="off" spellcheck="false"></label>
+          <label>Model<input id="model" autocomplete="off" spellcheck="false"></label>
+          <label>Token<span class="hint" id="tokenhint"></span><input id="token" type="password" autocomplete="off"></label>
+          <label class="tick" style="margin-bottom:12px"><input id="family" type="checkbox">Use it for the family's messages too, not only mine</label>
+        </div>
+        <button type="button" id="testcloud">Test it with a made-up message</button>
+      </div>
+      <details id="own" class="own"><summary>Use a local model you already run</summary>
+        <p id="included"></p>
+        <label>Its address<span class="hint">On this computer or your home network, such as Ollama. It needs to work like OpenAI's API and be able to read pictures. Leave it empty to use the included model.</span><input id="ownurl" autocomplete="off" spellcheck="false" placeholder="For example: http://192.168.1.20:11434/v1"></label>
+        <label>Model<input id="ownmodel" autocomplete="off" spellcheck="false" placeholder="For example: qwen3-vl:4b"></label>
+        <button type="button" id="testown">Test it with a made-up document</button>
+      </details>
+      <label>Passphrase<span class="hint">Needed to save, because this decides where messages go.</span><input id="aipass" type="password" autocomplete="off" required></label>
+      <button class="main">Save</button>
+      <p id="result" role="status"></p>
+    </form>
+  </div></div>
+    <div class="set"><div><h2>Backup</h2><p id="backed"></p></div><div>
+      <p>The backup is encrypted and opens only with your passphrase. Keep it somewhere other than this computer, such as a USB stick. The AI settings aren't in it.</p>
+      <button id="backup">Download a backup</button></div></div>
+    <div class="set"><div><h2>Security</h2><p>While the vault is locked, nobody can get documents on WhatsApp. Signing out leaves it open for the family.</p></div><div>
+      <div class="row"><button data-do="lock">Lock the vault</button><button id="leave">Sign out</button><button id="change">Change the passphrase</button></div>
+      <form id="changing" hidden>
+      <label>Passphrase now<input id="now" type="password" autocomplete="off" required></label>
+      <label>New passphrase (12 characters or more)<input id="next1" type="password" autocomplete="new-password" minlength="12" required></label>
+      <label>The new one again<input id="next2" type="password" autocomplete="new-password" required></label>
+      <button class="main">Change it</button>
+    </form>
+  </div></div>
+  </section>
+</div>
+</main>
+<dialog id="panel" aria-labelledby="paneltitle"><div>
+  <header><div><h2 id="paneltitle"></h2><p id="panelsub"></p></div><button id="close" aria-label="Close"><svg class="i" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg></button></header>
+  <p id="panelsay" role="alert"></p>
+  <div id="panelbody"></div>
+</div></dialog>
+<dialog id="ask" role="alertdialog" aria-labelledby="asktext"><p id="asktext"></p><div class="row"><button id="askno">Cancel</button><button id="askyes" class="main"></button></div></dialog>
+<div id="say" role="status" popover="manual"></div>
+<script src="/vault.js"></script>
+</body>
+</html>

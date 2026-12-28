@@ -1,0 +1,14 @@
+# Only what the package needs goes in: never private data, keys or settings
+*
+!run.sh
+!requirements.lock
+!app
+app/test_*.py
+app/link/test_*
+app/link/node_modules
+**/__pycache__
+**/.DS_Store
+**/._*
+**/*.db*
+**/*.key
+**/*.pem

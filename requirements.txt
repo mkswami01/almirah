@@ -1,0 +1,10 @@
+fastapi
+uvicorn
+# The codes to scan
+segno
+# Encryption
+cryptography
+# Pictures of documents, for the local model
+pillow
+# The agent's steps (see app/graph.py, which keeps its cloud tracing off)
+langgraph==1.3.6
