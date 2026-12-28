@@ -9,6 +9,7 @@
 *.jpg
 *.png
 !brand/*.png
+!docs/*.png
 private/
 # Made again by tools
 .venv/

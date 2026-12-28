@@ -2,35 +2,127 @@
 
 **Your family's documents, one message away.**
 
-Your family's documents and numbers, encrypted on a computer at home. Phone numbers you add can text the agent on WhatsApp
-("dad's aadhaar card", "list", "what's expiring?") and get them straight away. Manage it at `https://<this computer>:8443`.
-What's next is in [TODO.md](TODO.md).
+Mom needs dad's insurance number at the hospital desk. She texts "dad's health insurance" to a WhatsApp number, and gets it in seconds.
 
-Documents are only read by a model at home. You choose who works out what a message asks for: that same model, or a cloud AI, which
-gets the message with names and long numbers hidden, and never a document, a title or the answer.
+Almirah keeps your family's documents encrypted on a computer in your home, and answers your family on WhatsApp. An almirah is the steel cupboard
+where Indian families lock their papers.
 
-## Start it with Docker
+![The overview: what needs your attention, what was sent, and the status](docs/overview.png)
 
-Needs Docker with Compose, about 5 GB of space and 8 GB of memory, on a computer at home that stays on. The package is made for x64 and arm64, but has
-only been run on x64 Linux so far.
+*Everyone in these pictures is invented.*
+
+## What it does
+
+- **Answers on WhatsApp:** "dad's passport", "mom's aadhaar number", "list", "what's expiring?". In groups too, if you approve the group.
+- **Knows who is who:** each person sees only their own families' documents, and can say "dad" or "papa" in their own way.
+- **Reminds you before things expire:** a model at home reads the dates from your documents, and you confirm them.
+- **Keeps documents at home:** no cloud AI ever gets a document, a title or an answer.
+- **Shows you everything:** who got what, and what the agent did with each message.
+
+![Documents, with search and filters](docs/documents.png)
+
+## Before you start
+
+You need:
+
+- **A computer at home that stays on**, with [Docker](https://docs.docker.com/get-started/get-docker/) and Docker Compose, 8 GB of memory and 10 GB of free space. An old laptop is fine; no graphics card needed.
+- **A second WhatsApp number** for the agent, on any phone. It can't be your own number.
+- **Your own phone**, on the same Wi-Fi.
+
+Please know this first:
+
+- **WhatsApp doesn't allow it.** Almirah uses [Baileys](https://github.com/WhiskeySockets/Baileys), an unofficial library, so the agent's number could be banned. Don't use a number you can't lose.
+- **Answers travel through WhatsApp** and stay on the phones that get them. The agent deletes its own after an hour, but saved copies remain.
+- **If you lose the passphrase, the documents are gone.** Nobody can recover it.
+- **It is new.** It has run on x64 Linux only; Docker on a Mac, Windows or arm64 hasn't been tried. It hasn't had a full security review.
+
+## Install it
+
+### With Claude Code
+
+On that computer, open [Claude Code](https://code.claude.com) and say:
+
+> Set up Almirah from https://github.com/mkswami01/almirah on this computer. Follow its CLAUDE.md.
+
+It checks the computer, installs and starts Almirah, and tells you when it's your turn. You enter the passphrase and scan the codes yourself; never paste them in the chat.
+
+### By hand
+
+```bash
+git clone https://github.com/mkswami01/almirah
+cd almirah
+cp .env.example .env
+```
+
+In `.env`, fill in `ALMIRAH_ADDRESS` (this computer's address at home, such as `192.168.1.20`) and `TZ` (your time zone, such as `Asia/Kolkata`). Then:
 
 ```bash
 docker compose build
 docker compose run --rm almirah .venv/bin/python app/get_model.py
-ALMIRAH_ADDRESS=192.168.1.20 TZ=Asia/Kolkata docker compose up -d
+docker compose up -d
 docker compose logs almirah
 ```
 
-- The second line fetches the local model (3.3 GB). Skip it if you will use a model you already run: from Docker, this computer is `http://host.docker.internal`.
-- `ALMIRAH_ADDRESS` is this computer's address at home. The log shows the page's address and the setup code.
-- `TZ` is your time zone. Without it, reminders go by UTC and may come at night. Both can also go in a file named `.env` next to `compose.yaml`.
-- It starts again with the computer, but nobody gets a document until you open the vault with your passphrase.
-- **Update:** get the new version, then `docker compose build` and `docker compose up -d`. `docker compose down` keeps your documents; `down -v` deletes them.
-- Docker opens the page's port to your whole home network, past a firewall like ufw. Never forward it on your router.
+The second line downloads the model that runs at home (3.3 GB). The last one shows the page's address and your setup code.
 
-## Start it without Docker
+## Set it up
 
-Needs Linux, Python 3.10 or newer, Node.js 24 (`~/node` or on the path), `pdftoppm`. On a Mac it works too, except for the included model.
+1. Open the address from the log. Your browser warns about the certificate, because Almirah made its own. Continue anyway.
+2. Enter the setup code and choose a passphrase. Write it on paper.
+3. With the **agent's phone**, scan the first code: WhatsApp, Settings, Linked devices, Link a device.
+4. With **your own phone's camera**, scan the second code and send the message it opens. That makes you the admin.
+5. Add yourself, then your family with their numbers, then the first document.
+
+Now text the agent "list". Tell your family its number.
+
+## Living with it
+
+- **After a restart** the vault is locked. Open the page and enter your passphrase; until then nobody gets a document.
+- **Signing in:** scan the code on the page with your phone. The passphrase always works too.
+- **Groups:** add the agent to a group, and it asks you privately. Reply "approve". People then tag it: "@Almirah dad's passport". Everyone in the group sees the answer.
+- **To stop someone:** text the agent "block mom", or use the page.
+- **Backup:** download it under Settings and keep it on another device. It opens only with your passphrase.
+- **Update:** `git pull`, `docker compose build`, `docker compose up -d`. Your documents stay.
+- **Stop:** `docker compose down` keeps your documents. **`docker compose down -v` deletes them for good.**
+
+## Use Claude (optional)
+
+Almirah understands most messages with plain rules, and a model at home helps with the rest. That takes about 20 seconds on a laptop. Claude is
+faster and better with loosely worded messages. It gets the message with the names it recognises and long numbers hidden, and nothing else.
+
+**With a Claude subscription.** Only for your own messages; your family's stay at home.
+
+1. Run `docker compose exec almirah claude auth login`, open the link it shows, and paste the code back.
+2. On the page: Settings, Hybrid, "Claude, with your subscription". Test it, then save.
+
+Without a browser at hand, run `claude setup-token` on any computer with Claude Code, put the token after `CLAUDE_CODE_OAUTH_TOKEN=` in `.env`,
+run `chmod 600 .env`, then `docker compose up -d`. It lasts a year. Never put it on GitHub or on the Settings page.
+
+**With an API key,** from Anthropic or a service that works like OpenAI's: Settings, Hybrid, then the service. This can also answer your family. It has been tried only with made-up services so far.
+
+**With a model you already run,** such as Ollama: Settings, "Use a local model you already run". From Docker, this computer is `http://host.docker.internal`.
+
+## When something is wrong
+
+| What you see | What to do |
+| --- | --- |
+| The page doesn't open | Use `https://`, not `http://`. Check that the computer's address hasn't changed; reserve it in your router. |
+| "The vault is locked" | Almirah restarted. Enter your passphrase. |
+| The agent doesn't answer | Look at Overview: is the vault open and the agent connected? The Activity page shows each message. |
+| It ignores a person | Their number must be in the vault with the country code, and not blocked. |
+| It ignores a group | Approve it under WhatsApp, Groups. Tag the agent, choosing it from the list after "@". |
+| Reminders come at night | Set `TZ` in `.env`, then `docker compose up -d`. |
+| Anything else | `docker compose logs almirah`. It is made to leave out names, titles and messages. |
+
+## Keep it safe
+
+- Never forward its port on your router. It is for your home network only. Docker opens the port past a firewall such as ufw.
+- Don't share a built image: it has Claude Code in it, which is Anthropic's to hand out. Share this repository.
+- Anyone who can use this computer as an administrator could read documents while the vault is open.
+
+## Without Docker
+
+For Linux, with Python 3.11 or newer, Node.js 24 and `pdftoppm`. On a Mac it works too, except for the included model.
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
@@ -39,90 +131,9 @@ cp .env.example .env
 ./run.sh
 ```
 
-## Set it up
+The model goes in `~/local-model`, with [llama.cpp](https://github.com/ggml-org/llama.cpp) and the files that `app/get_model.py` fetches.
 
-1. Open the page and enter the setup code from the log. Choose a passphrase.
-2. Scan the first code with the phone that has the agent's WhatsApp number, which must not be your own.
-3. Scan the second code with your own phone and send the message it opens. That makes you the admin.
-4. Add yourself, then your family, with their numbers and what they call each other.
+## More
 
-- **Signing in:** scan the code on the page with your phone and send the message (`app/door.py`). The passphrase always works too, and only it opens the
-  vault after a restart. Text the agent "sign out" to close every open page.
-- **Settings:** local or hybrid, the service, API endpoint, model and token, or a local model you already run (`app/settings.py`, `app/services.py`).
-  They are encrypted in the vault, and not in backups.
-- **Local model:** `~/local-model` holds llama.cpp, `qwen3.5-4b.gguf` and, for reading documents, `pictures/mmproj-F16.gguf`. It runs only while needed.
-- **WhatsApp:** it uses [Baileys](https://github.com/WhiskeySockets/Baileys), an unofficial library that WhatsApp doesn't allow, so the number could be banned.
-- **Certificate warning:** the page uses its own certificate, so browsers warn the first time.
-- **Tests:** `./check.sh`. They use invented families only. Never put a real document, number, name or message in this project.
-
-## The vault
-
-- **Files:** `vault.py` (encryption), `asking.py` (matches names and documents with plain rules),
-  `finding.py` (the local model, for questions the rules can't work out),
-  `desk.py` (answers), `vault_page.py` and `vault.html/js` (the page), all in `app/`. Data is in `private/vault`.
-- **Reading documents:** `papers.py` runs a second copy of the local model that can see pictures
-  (`~/local-model/pictures/mmproj-F16.gguf`), only while the vault is open and something new is waiting. It takes
-  3 to 5 minutes a page and pauses while the agent needs the computer. The owner confirms every result on the page.
-- **Expiry dates:** `expiry.py`. Once you confirm a date, the agent reminds you on WhatsApp 30 days before, 7 days before and on the
-  day, and for a passport also 180 days before. It also answers "what's expiring?". Reminders wait while the vault is locked.
-- **Passphrase:** needed after every restart of the page. It isn't stored and can't be recovered.
-- **Who sees what:** each person is in one or more families and sees the documents of everyone they share one with.
-  Other people don't show up at all, not even by name. You see everything; your own documents are seen only by the
-  families you tick for yourself. The checks are in `Vault.people(viewer)` and `Vault.docs(viewer)`.
-- **Groups:** add the agent's number to a WhatsApp group and link that group to a family, on the page under WhatsApp. People tag the agent there
-  ("@Almirah dad's passport") or reply to its message. **Everyone in the group sees the answer**, so only that family's documents can be sent there,
-  whoever asks, you included. It answers only people in the vault. Messages that don't tag it are dropped (`link/commands.mjs`), and groups you
-  haven't linked aren't even decrypted. When someone adds the agent to a new group, it asks you in your own chat: reply "approve" or "ignore". Test: `test_groups.py`.
-- **Loose questions** ("dad's hospital policy", mixed Hindi or Telugu) go to the cloud AI, if you chose hybrid. It says what is wanted without
-  seeing any name it could hide, title, document or result. One exact match is sent at once; anything less gets "Did you mean...?".
-  Otherwise the local model picks (about 20 seconds), and that is always confirmed first.
-- **Kind:** the cloud AI asks for, say, "health insurance". The kind is worked out from the title; correct it on the vault page.
-- **Chat copies:** the agent deletes its answers after an hour. Copies saved or backed up on a phone remain.
-- **Limits:** 20 documents per person per hour. You get a note each time someone else gets a document;
-  text the agent "block mom" to stop a number.
-- **Backup:** download it from the page. It is encrypted with the same passphrase and can be restored on the
-  page when there is no vault.
-
-## Activity: what the agent did with each message
-
-`https://<this computer>:8443/vault#activity`, after opening the vault. Each message shows its steps (rules, cloud AI or local model), how long they took, and the reply. Kept seven days, and "Delete all" clears it.
-
-- `private/vault/activity.bin` is encrypted with the vault's key and isn't in backups. Anything that looks like a document number is hidden before saving. While the vault is locked, only the steps are kept, not the words.
-- `private/steps.log` is readable and has only step names, counts and times. It never has names, titles or messages, so it can be shown to someone fixing a problem.
-- Code: `app/activity.py`, and the Activity part of `vault.html/js`; test: `test_activity.py`.
-
-## A cloud AI plans (hybrid only)
-
-Written and tested with Claude. Other services get the same instructions, but haven't been tested.
-
-`app/planner.py`. Messages the rules can't settle are sent to the service you chose, one at a time, with names from the vault shown as PERSON_1 and long
-numbers as NUMBER_1. Other names, and names in another script than the vault has, aren't hidden. It fills in a form and is never told the result.
-The Activity page shows exactly what was sent. Test: `test_planner.py`.
-
-**With your Claude subscription, without an API key:** Almirah runs Claude Code without a screen. Docker includes it; otherwise install it yourself.
-
-1. Sign in once: `docker compose exec almirah claude auth login` (without Docker: `claude auth login`). Open the link it shows, then paste the code back.
-2. On the Settings page choose Hybrid, then "Claude, with your subscription". Test it, then save.
-
-Or with a token, for example on a server without a browser: run `claude setup-token` on any computer with Claude Code, put
-`CLAUDE_CODE_OAUTH_TOKEN=` and the token in `.env` next to `compose.yaml` (`chmod 600 .env`), and run `docker compose up -d`. It lasts a year,
-and Hybrid is then on until you save something else in Settings. Never put a token in GitHub, or on the Settings page.
-
-- With the first way, Almirah never sees the sign-in. Claude Code keeps it, readable, in its own folder: in Docker the `claude` volume. `claude auth logout` ends it. A token in `.env` is given to Claude Code and nothing else.
-- Claude Code gets no tools and keeps no conversations.
-- A subscription is for your own messages only, so your family's stay on the local model. To change that, put an API key in `.env` (`AGENT_API_KEY`, not in Docker), or choose
-  "Claude, with an API key" for everyone.
-- Without Docker, `.env` can also have `AGENT_CLAUDE_MODEL`: default `claude-sonnet-5-6`; `off` hides this choice.
-- Don't publish a built image: it has Claude Code in it, which is Anthropic's to hand out. Share the `Dockerfile`.
-
-Nothing is sent while the vault is locked, because the names to hide are in it, or for two minutes after it fails to answer.
-
-## The agent is a LangGraph
-
-To change what it does, add or move a node:
-
-- `app/agent.py`, `_build()`: the whole agent (sender, open question, documents, reply).
-- `app/desk.py`, `_build()`: the documents (rules, Claude and match, or local model and check, then confirm, list or send).
-- `app/graph.py`: what they are made with. Every node is recorded on the Activity page. A new one needs a name in `LABELS` in `activity.py`; `test_activity.py` fails without it.
-
-Nothing goes to LangSmith, LangGraph's cloud service: `graph.py` switches it off and `test_graph.py` fails if anything tries to leave the computer.
+- [How it works](docs/HOW-IT-WORKS.md): what is encrypted, who sees what, what an AI gets, and the code.
+- [What's next](TODO.md)

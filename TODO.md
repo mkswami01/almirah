@@ -18,10 +18,11 @@ This project comes first: other people rely on it.
 - [x] Hybrid with a Claude subscription, by running Claude Code.
 - [x] Docker, tested on x64 Linux. Not yet on a Mac or Windows.
 - [ ] Try tagging the agent in a real WhatsApp group.
-- [ ] `CLAUDE.md`, so somebody's Claude can set it up for them.
+- [x] `CLAUDE.md`, so somebody's Claude can set it up for them.
 - [ ] A demo with an invented family, without WhatsApp.
 - [ ] Security review.
-- [ ] License, automatic tests on GitHub, a README for strangers, screenshots.
+- [x] A README for strangers, screenshots.
+- [ ] License, automatic tests on GitHub.
 - [x] A fresh history with GitHub's private email address.
 
 ## Ideas, not decided
