@@ -62,8 +62,11 @@ def pages(data: bytes, mime: str, most: int = PAGES) -> list[bytes]:
     else:
         raw = []
         for n in range(1, most + 1):
-            r = subprocess.run(["pdftoppm", "-jpeg", "-f", str(n), "-l", str(n), "-scale-to", str(SIDE), "-"],
-                               input=data, capture_output=True, timeout=60)
+            try:
+                r = subprocess.run(["pdftoppm", "-jpeg", "-f", str(n), "-l", str(n), "-scale-to", str(SIDE), "-"],
+                                   input=data, capture_output=True, timeout=60)
+            except subprocess.TimeoutExpired:  # or it would be tried for ever, and nothing after it would be read
+                raise Unreadable("This PDF takes too long to open. Fill in the details yourself.") from None
             if b"password" in r.stderr.lower():
                 raise Unreadable("This PDF is protected with a password, so I can't read it. Fill in the details yourself.")
             if not r.stdout:

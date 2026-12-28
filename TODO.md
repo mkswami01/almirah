@@ -20,7 +20,7 @@ This project comes first: other people rely on it.
 - [ ] Try tagging the agent in a real WhatsApp group.
 - [x] `CLAUDE.md`, so somebody's Claude can set it up for them.
 - [ ] A demo with an invented family, without WhatsApp.
-- [ ] Security review.
+- [x] Security review, by Claude. Not yet by an independent expert.
 - [x] A README for strangers, screenshots.
 - [x] Licence: MIT.
 - [ ] Automatic tests on GitHub.

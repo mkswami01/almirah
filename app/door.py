@@ -71,10 +71,12 @@ class Door:
             self.sessions.pop(self.key(request), None)
             self.visits.pop(self.key(request), None)
 
-    def everyone_out(self) -> None:
+    def everyone_out(self, but: str = "") -> None:
+        """but: the browser that may stay."""
         with self.lock:
-            self.sessions.clear()
-            self.visits.clear()
+            for k in [k for k in self.sessions if k != but]:
+                del self.sessions[k]
+                self.visits.pop(k, None)
             self.waiting.clear()
 
     def set_up(self, code: str) -> str:

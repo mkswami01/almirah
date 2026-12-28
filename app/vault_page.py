@@ -197,7 +197,8 @@ def make(vault: Vault, store, agent, papers, door, settings, from_page) -> APIRo
         """The groups the agent is in, and linked ones it has left."""
         linked, here = vault.groups(), {g["id"]: g for g in agent.groups}
         gone = [{"id": k, "name": g["name"], "size": 0, "strangers": 0} for k, g in linked.items() if k not in here]
-        return sorted(({**g, "family": linked.get(g["id"], {}).get("family", "")} for g in [*here.values(), *gone]), key=lambda g: g["name"].lower())
+        return sorted(({**{k: g[k] for k in ("id", "name", "size", "strangers")}, "family": linked.get(g["id"], {}).get("family", ""),
+                        "joined": len(agent.newcomers(g))} for g in [*here.values(), *gone]), key=lambda g: g["name"].lower())
 
     # Getting in
     def by_phone() -> bool:
@@ -250,8 +251,9 @@ def make(vault: Vault, store, agent, papers, door, settings, from_page) -> APIRo
         return {"ok": True}
 
     @page.post("/api/vault/passphrase", dependencies=HERE_TOO)
-    def change(body: Secret):
+    def change(body: Secret, request: Request):
         guess(vault.change_passphrase, body.passphrase, body.new)
+        door.everyone_out(but=door.key(request))  # whoever knew the old one
         return {"ok": True}
 
     @page.post("/api/vault/person", dependencies=HERE_TOO)
@@ -332,7 +334,8 @@ def make(vault: Vault, store, agent, papers, door, settings, from_page) -> APIRo
         g = next((g for g in groups() if g["id"] == body.id), None)
         if not g:
             raise HTTPException(400, "The agent isn't in that group any more.")
-        do(vault.link_group, body.id, g["name"], body.family)
+        do(vault.link_group, body.id, g["name"], body.family, agent.others(body.id))
+        agent.settled(body.id)
         agent.send_people()
         return {"ok": True}
 

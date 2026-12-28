@@ -9,7 +9,7 @@ for (const k of ['log', 'info', 'warn', 'error', 'debug', 'trace', 'dir']) conso
 const { default: makeWASocket, DisconnectReason, isJidBroadcast, isJidGroup, isJidNewsletter, isLidUser, isPnUser, useSqliteAuthState } = await import('baileys');
 const { default: pino } = await import('pino');
 const { default: QRCode } = await import('qrcode');
-const { ids, readClaim, readCommand, samePerson } = await import('./commands.mjs');
+const { ids, outsiders, readClaim, readCommand, samePerson } = await import('./commands.mjs');
 
 const { state, saveCreds, close } = await useSqliteAuthState({ dbPath: join(process.argv[2], 'login.db') });
 const STOP = [DisconnectReason.loggedOut, DisconnectReason.forbidden, DisconnectReason.multideviceMismatch, DisconnectReason.connectionReplaced];
@@ -28,6 +28,12 @@ async function deliver(c) {
   if (c.cmd === 'delete') {
     await sock.sendMessage(jid, { delete: { remoteJid: jid, fromMe: true, id: c.id } });
     return say({ ev: 'deleted', id: c.id });
+  }
+  // Somebody may have joined since you approved this group. allowed: who may read along; not given for texts that say nothing.
+  if (c.allowed && isJidGroup(jid)) {
+    let there;
+    try { there = (await sock.groupMetadata(jid)).participants; } catch (e) { return say({ ev: 'failed', to: c.to, group: jid }); }
+    if (outsiders(there, [...me, ...Object.values(people).flat(), ...c.allowed]).length) { say({ ev: 'joined' }); return tellGroups(); }
   }
   // Files go out as documents: the library then writes only the encrypted copy to disk,
   // and phones don't add them to the photo gallery.
@@ -50,11 +56,11 @@ async function named(m) {
   return m;
 }
 
-// The groups the agent is in, for the vault page. strangers: how many in it aren't on the vault's list.
+// The groups the agent is in, for the vault page. others: who in it isn't on the vault's list. ours: how many are.
 async function tellGroups() {
-  const all = Object.values(await sock.groupFetchAllParticipating()).filter(g => !g.isCommunity), known = [...me, ...Object.values(people).flat()];
+  const all = Object.values(await sock.groupFetchAllParticipating()).filter(g => !g.isCommunity), list = Object.values(people).flat();
   say({ ev: 'groups', list: all.map(g => ({ id: g.id, name: g.subject ?? '', size: g.participants.length,
-    strangers: g.participants.filter(p => !samePerson(ids(p.id, p.phoneNumber, p.lid), known)).length })) });
+    ours: g.participants.length - outsiders(g.participants, list).length, others: outsiders(g.participants, [...me, ...list]) })) });
 }
 
 // Something happened in a group that isn't linked. It isn't read: this only looks up the list of groups again.
@@ -101,6 +107,7 @@ function connect() {
       setTimeout(connect, Math.min(5000 * 2 ** tries++, 15 * 60 * 1000));
     }
   }));
+  sock.ev.on('group-participants.update', safely(async () => { if (open) await tellGroups(); }));
   // Did it get there? 0: WhatsApp refused it; 3 or more: it's on their phone.
   sock.ev.on('messages.update', safely(async list => {
     for (const { key, update } of list) {

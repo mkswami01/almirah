@@ -6,6 +6,9 @@ import { isJidGroup, jidNormalizedUser, normalizeMessageContent } from 'baileys'
 export const ids = (...jids) => jids.filter(Boolean).map(jidNormalizedUser).filter(Boolean);
 export const samePerson = (a, b) => a.some(x => b.includes(x));
 
+// Those in a group who aren't known, each with all their ids. WhatsApp may give a number, an id of its own, or both.
+export const outsiders = (participants, known) => participants.map(p => ids(p.id, p.phoneNumber, p.lid)).filter(p => !samePerson(p, known));
+
 // While the page shows a code for a new owner: who sent it. mine: it came from the agent's own number.
 export function readClaim(m, code, now = Date.now() / 1000) {
   const k = m?.key;

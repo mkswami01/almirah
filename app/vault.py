@@ -229,20 +229,20 @@ class Vault:
     # WhatsApp groups. Everyone in one sees the answers, so each is linked to one family, and only that
     # family's documents can be sent there, whoever asks.
     def groups(self) -> dict[str, dict]:
-        """{the group's WhatsApp id: {"name", "family"}}"""
+        """{the group's WhatsApp id: {"name", "family", "others"}}. others: who may read along though they aren't in the vault."""
         with self.lock:
             self._need()
             return json.loads(json.dumps(self._data.get("groups", {})))
 
-    def link_group(self, id: str, name: str, family: str) -> None:
-        """family: "" stops answering there."""
+    def link_group(self, id: str, name: str, family: str, others: list[str] = ()) -> None:
+        """family: "" stops answering there. others: the WhatsApp ids of those in it who aren't in the vault, as you approved them."""
         with self.lock:
             groups = self.groups()
             groups.pop(id, None)
             if family:
                 if family not in self._data["families"]:
                     _missing("family")
-                groups[id] = {"name": name, "family": family}
+                groups[id] = {"name": name, "family": family, "others": sorted(others)}
             self._data["groups"] = groups
             self._save()
             self._save_groups()
@@ -401,10 +401,11 @@ class Vault:
     def drop_file(self, doc: str, file: str) -> None:
         with self.lock:
             d = self._find("docs", doc)
+            if not FILE_ID.fullmatch(file) or not any(f["id"] == file for f in d["files"]):
+                _missing("file")
             d["files"] = [f for f in d["files"] if f["id"] != file]
             self._save()
-            if FILE_ID.fullmatch(file):
-                (self.files / file).unlink(missing_ok=True)
+            (self.files / file).unlink(missing_ok=True)
 
     def read_file(self, doc: str, file: str) -> bytes:
         with self.lock:

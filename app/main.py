@@ -8,7 +8,7 @@ import time
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import RedirectResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 
 import vault_page
 from agent import Agent
@@ -23,6 +23,8 @@ from vault import Vault
 HERE = Path(__file__).parent
 PRIVATE = Path(os.environ.get("VAULT_PRIVATE") or HERE.parent / "private")
 PRIVATE.mkdir(mode=0o700, exist_ok=True)
+MOST = 200_000  # bytes in a request that isn't a file. Files have their own limits, and are only read from someone signed in.
+FILES = ("/api/vault/file", "/api/vault/restore")
 
 
 @contextlib.asynccontextmanager
@@ -65,7 +67,11 @@ def from_page(request: Request) -> None:
 
 @app.middleware("http")
 async def protect(request: Request, call_next):
-    response = await call_next(request)
+    size = request.headers.get("content-length", "")
+    if request.url.path not in FILES and ("transfer-encoding" in request.headers or size and (not size.isdecimal() or int(size) > MOST)):
+        response = JSONResponse({"detail": "That is too much at once."}, 413)
+    else:
+        response = await call_next(request)
     response.headers.update({
         "Cache-Control": "no-store", "X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer",
         "X-Content-Type-Options": "nosniff",

@@ -22,7 +22,7 @@ class Link:
         self.folder = folder.resolve()
         self.state, self.qr = "off", None
         self.process = None
-        self.lock = threading.Lock()
+        self.lock, self.telling = threading.Lock(), threading.Lock()
 
     def on_event(self, e: dict) -> None:
         pass
@@ -52,9 +52,10 @@ class Link:
 
     def _tell(self, **command) -> None:
         try:
-            if self.process and self.process.poll() is None:
-                self.process.stdin.write(json.dumps(command) + "\n")
-                self.process.stdin.flush()
+            with self.telling:  # one line at a time: your answers and the family's are written by different threads
+                if self.process and self.process.poll() is None:
+                    self.process.stdin.write(json.dumps(command) + "\n")
+                    self.process.stdin.flush()
         except (OSError, ValueError):
             pass
 
@@ -83,7 +84,7 @@ class Link:
                     print("The agent skipped a message:", e.get("why"), e.get("type"))
                 elif e["ev"] == "problem":
                     print("WhatsApp link problem:", e.get("what"))
-                elif e["ev"] in ("me", "claim", "command", "sent", "deleted", "failed", "groups", "arrived", "refused"):
+                elif e["ev"] in ("me", "claim", "command", "sent", "deleted", "failed", "groups", "arrived", "refused", "joined"):
                     self.on_event(e)
                 elif e["ev"] == "state":
                     self.state, self.qr = e["state"], e.get("qr")

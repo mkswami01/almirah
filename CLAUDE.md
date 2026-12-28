@@ -72,6 +72,6 @@ Rules that keep it safe. Don't weaken them without asking:
 - A cloud AI gets one message with names and long numbers hidden (`planner.py`). Never a document, title, number or answer.
 - A Claude subscription is for the admin's own messages. The family's go to the local model, or to an API key.
 - Nothing readable is logged or saved: only steps, counts and kinds of errors.
-- People who aren't in the vault get no answer at all, and a new group gets none until the admin approves it.
+- People who aren't in the vault get no answer at all, and a new group gets none until the admin approves it. If somebody who isn't in the vault joins later, it is silent there until the admin approves again.
 
 Conventions: few files, short functions, plain words. Messages people see are short, simple and without technical terms. The page is one HTML file and one script, with no libraries and nothing from other websites; the content policy in `main.py` blocks them.

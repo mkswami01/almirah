@@ -301,6 +301,13 @@ function groupRow(g) {
   });
   a.append(el("b", g.name || "Group without a name")); b.append(g.size ? `${g.size} people` : "The agent isn't in it now"); c.append(pick);
   if (g.strangers) b.append(el("small", `${others} in your vault`));
+  if (g.joined) {
+    b.append(el("small", `${g.joined === 1 ? "Somebody" : g.joined + " people"} not in your vault joined, so I stopped answering here`));
+    c.append(button("Answer again", async () => {
+      if (!await ask(`${others} in your vault, and would see every answer in “${g.name}”. Answer there anyway?`, "Answer there")) return;
+      await call("/group", { id: g.id, family: g.family }); await refresh(); say("Saved.");
+    }));
+  }
   tr.append(a, b, c);
   return tr;
 }

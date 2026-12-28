@@ -1,6 +1,6 @@
 // node test_commands.mjs: made-up messages, no connection to WhatsApp
 import assert from 'node:assert/strict';
-import { ids, readClaim, readCommand, samePerson } from './commands.mjs';
+import { ids, outsiders, readClaim, readCommand, samePerson } from './commands.mjs';
 const own = ['15550100001@s.whatsapp.net', '99001@lid'], now = Date.now() / 1000;
 const me = { owner: own, mom: ['15550100007@s.whatsapp.net'] };
 const m = (jid, message, o = {}) => ({ key: { remoteJid: jid, id: 'a', ...o }, messageTimestamp: o.at ?? now, message });
@@ -28,6 +28,10 @@ for (const [x, here] of [[g("dad's passport"), A], [g('@777 hi', { mentionedJid:
   [g('@4455 list', tag), {}], [g('@4455 list', tag), { me: A.me, groups: [] }], [g('@4455 list', tag, { participantAlt: '15550100009@s.whatsapp.net' }), A],
   [g('@4455 list', tag, { fromMe: true }), A], [m(G, T, { participantAlt: me.mom[0] }), A]]) assert.equal(readCommand(x, me, here), null);
 assert.equal(readCommand(m('15550100007@s.whatsapp.net', T), me, A).group, undefined);
+// who may read along without being on the list, whichever of their ids WhatsApp gives
+const P = [{ id: '4455@lid' }, { id: '888@lid', phoneNumber: me.mom[0] }, { id: '15550100055@s.whatsapp.net' }, { id: '777:3@lid', phoneNumber: '15550100066@s.whatsapp.net' }];
+assert.deepEqual(outsiders(P, [...A.me, ...me.mom]), [['15550100055@s.whatsapp.net'], ['777@lid', '15550100066@s.whatsapp.net']]);
+assert.deepEqual(outsiders(P, [...A.me, ...me.mom, '777@lid', '15550100055@s.whatsapp.net']), []);
 // a new owner: only the code, only while there is one, never from a group
 const C = { conversation: 'Connect me to Almirah: abcd-2345' }, K = 'ABCD-2345';
 assert.deepEqual(readClaim(m('888@lid', C, { remoteJidAlt: '15550100009@s.whatsapp.net' }), K), { ids: ['888@lid', '15550100009@s.whatsapp.net'], mine: false });

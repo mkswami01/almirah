@@ -50,12 +50,13 @@ class Asked(TypedDict, total=False):
 
 class Desk:
     """choice() and find() return what to send, or nothing for someone who may not ask:
-    {"text": ...} or {"text": ..., "file": bytes, "name": ..., "mime": ...}; "wipe" means delete it later."""
+    {"text": ...} or {"text": ..., "file": bytes, "name": ..., "mime": ...}; "wipe" means delete it later, "plain" that it
+    says nothing about anyone, so whoever is in a group may read it."""
 
-    def __init__(self, vault: Vault, tell_owner, model=None, busy=lambda who, group: None, planner=None):
+    def __init__(self, vault: Vault, tell_owner, model=None, busy=lambda who, group: None, planner=None, changed=lambda: None):
         """model: opens the model on this computer. busy(who, group): called when an answer will take a while.
-        planner: asks Claude first."""
-        self.planner = planner
+        planner: asks Claude first. changed(): called when somebody was blocked."""
+        self.planner, self.changed = planner, changed
         self.vault, self.tell_owner, self.model, self.busy = vault, tell_owner, model, busy
         self.questions: dict[str, collections.deque] = collections.defaultdict(collections.deque)
         self.shown: dict[str | tuple, tuple[list[str], dict, float]] = {}
@@ -342,11 +343,11 @@ class Desk:
 
     def _closed(self, owner: bool) -> list[dict]:
         if owner:
-            return [{"text": "🔒 The vault is locked. Open it on the vault page first."}]
+            return [{"text": "🔒 The vault is locked. Open it on the vault page first.", "plain": True}]
         if not self.asked_to_open:
             self.asked_to_open = True
             self.tell_owner("🔒 Someone in the family asked for a document, but the vault is locked. Open it on the vault page.")
-        return [{"text": "The vault is locked right now. I've asked for it to be opened. Please try again later."}]
+        return [{"text": "The vault is locked right now. I've asked for it to be opened. Please try again later.", "plain": True}]
 
     def _block(self, name: str, me: dict, people: list[dict]) -> list[dict] | None:
         found = asking.ask(name, me["id"], people, [])
@@ -355,6 +356,7 @@ class Desk:
         if len(ids) != 1 or not found["clear"]:
             return None
         self.vault.block(ids[0]["id"], True)
+        self.changed()
         return [{"text": f"Blocked: {ids[0]['name']} can't get documents any more. You can undo this on the vault page."}]
 
     @staticmethod

@@ -79,7 +79,7 @@ Now text the agent "list". Tell your family its number.
 
 - **After a restart** the vault is locked. Open the page and enter your passphrase; until then nobody gets a document.
 - **Signing in:** scan the code on the page with your phone. The passphrase always works too.
-- **Groups:** add the agent to a group, and it asks you privately. Reply "approve". People then tag it: "@Almirah dad's passport". Everyone in the group sees the answer.
+- **Groups:** add the agent to a group, and it asks you privately. Reply "approve". People then tag it: "@Almirah dad's passport". Everyone in the group sees the answer. If somebody new joins, it stops there until you approve again.
 - **To stop someone:** text the agent "block mom", or use the page.
 - **Backup:** download it under Settings and keep it on another device. It opens only with your passphrase.
 - **Update:** `git pull`, `docker compose build`, `docker compose up -d`. Your documents stay.

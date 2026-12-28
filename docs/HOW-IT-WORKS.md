@@ -19,14 +19,17 @@ What happens to a message:
   3 to 5 minutes a page and pauses while the agent needs the computer. The owner confirms every result on the page.
 - **Expiry dates:** `expiry.py`. Once you confirm a date, the agent reminds you on WhatsApp 30 days before, 7 days before and on the
   day, and for a passport also 180 days before. It also answers "what's expiring?". Reminders wait while the vault is locked.
-- **Passphrase:** needed after every restart of the page. It isn't stored and can't be recovered.
+- **Passphrase:** needed after every restart of the page. It isn't stored and can't be recovered. Changing it signs out every
+  other browser. Backups you downloaded before still open with the old one.
 - **Who sees what:** each person is in one or more families and sees the documents of everyone they share one with.
   Other people don't show up at all, not even by name. You see everything; your own documents are seen only by the
   families you tick for yourself. The checks are in `Vault.people(viewer)` and `Vault.docs(viewer)`.
 - **Groups:** add the agent's number to a WhatsApp group and link that group to a family, on the page under WhatsApp. People tag the agent there
   ("@Almirah dad's passport") or reply to its message. **Everyone in the group sees the answer**, so only that family's documents can be sent there,
   whoever asks, you included. It answers only people in the vault. Messages that don't tag it are dropped (`link/commands.mjs`), and groups you
-  haven't linked aren't even decrypted. When someone adds the agent to a new group, it asks you in your own chat: reply "approve" or "ignore". Test: `test_groups.py`.
+  haven't linked aren't even decrypted. When someone adds the agent to a new group, it asks you in your own chat: reply "approve" or "ignore".
+  If somebody who isn't in the vault joins a linked group later, it stops answering there and asks you again. It also looks who is in the group
+  just before each answer (`link/agent.mjs`), and doesn't send if it can't tell. Tests: `test_groups.py`, `link/test_agent.mjs`.
 - **Loose questions** ("dad's hospital policy", mixed Hindi or Telugu) go to the cloud AI, if you chose hybrid. It says what is wanted without
   seeing any name it could hide, title, document or result. One exact match is sent at once; anything less gets "Did you mean...?".
   Otherwise the local model picks (about 20 seconds), and that is always confirmed first.
@@ -75,6 +78,19 @@ Everything is in one folder: the `data` volume in Docker, `private/` without it.
 - `agent/`: the agent's WhatsApp login. Whoever has it can act as that number.
 - `agent.db`: small notes, such as who the admin is.
 - `cert.pem`, `key.pem`: the page's own certificate.
+
+## What it doesn't protect against
+
+Reviewed in December 2026 by the AI that helped write it (Claude), not by an independent expert. `test_security.py` has what was found and fixed. What remains:
+
+- **Whoever controls the computer** while the vault is open can read it. While it is locked, the disk still shows the family's phone numbers,
+  which groups are linked, and the agent's WhatsApp login.
+- **WhatsApp:** answers are ordinary WhatsApp messages. The agent deletes them after an hour, but anyone who got one can keep a copy, and a stolen,
+  unlocked phone of someone in the vault can ask. Text "block" and their name.
+- **The home network:** someone on it can enter five wrong passphrases and so block the passphrase for five minutes, again and again. They get
+  nothing by it, and signing in with your phone still works. Never open port 8443 to the internet.
+- **The certificate** is made on your computer, so the browser warns the first time. Accept it only at home.
+- **Hybrid:** the names in the vault and long numbers are hidden from the cloud AI. Other names and what you write about are not.
 
 ## Changing it
 

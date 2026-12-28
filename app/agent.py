@@ -22,6 +22,7 @@ from wa_link import Link
 APPROVE = re.compile(r"\s*(approve|ignore)\s*(\d*)[.! ]*", re.I)
 CLAIM_LASTS = 600  # seconds
 ASKS = re.compile(r"Reply (yes|with a number)[^\n]*$")  # answers that wait for another message
+MARKS = re.compile(r"[*_~`\x00-\x1f\u2028\u2029\u200b-\u200f\u202a-\u202e\u2066-\u2069]")
 KEEP = 3600  # seconds a vault answer stays in the chat before the agent deletes it
 
 
@@ -41,12 +42,12 @@ class Agent(Link):
         self.door, self.claim, self.claim_problem = at, None, ""
         self.store, self.vault = store, vault
         self.planner = Planner(vault, settings)
-        self.desk = Desk(vault, self.tell_owner, lambda: LocalModel(linger=180), lambda who, group: self.say("One moment…", who, group), self.planner)
+        self.desk = Desk(vault, self.tell_owner, lambda: LocalModel(linger=180), lambda who, group: self.say("One moment…", who, group, plain=True), self.planner, self.send_people)
         self.graph = self._build()
         self.run = self.graph.ready()
         self.activity = Activity(vault, folder.parent)
-        self.told_locked, self.wiping = False, {}
-        self.groups: list[dict] = []  # the ones the agent is in: id, name, size, strangers
+        self.told_locked, self.wiping, self.held = False, {}, 0.0
+        self.groups: list[dict] = []  # the ones the agent is in: id, name, size, ours, others, strangers
         self.looked = threading.Event()
         self.asking: dict | None = None  # the new group you were asked about
         self.inbox: queue.Queue = queue.Queue()
@@ -74,7 +75,11 @@ class Agent(Link):
         if e["ev"] == "me":
             self.store.set_people("agent", e["ids"])
         elif e["ev"] == "groups":
-            self.groups, here = e["list"], {g["id"] for g in e["list"]}
+            # Anyone can name a group, so its name can't look like a part of my message.
+            self.groups = [{**g, "name": " ".join(MARKS.sub(" ", g["name"]).split())[:60], "strangers": len(g["others"])} for g in e["list"]]
+            here = {g["id"] for g in self.groups}
+            if self.asking and self.asking["id"] not in here:
+                self.asking = None
             # Forget the ones it left, so it asks again if it's added again.
             self.store.set_note("groups", json.dumps([i for i in json.loads(self.store.note("groups") or "[]") if i in here]))
             self.looked.set()
@@ -85,6 +90,12 @@ class Agent(Link):
                 self._asked()
         elif e["ev"] == "claim":
             self._claimed(e)
+        elif e["ev"] == "joined":  # agent.mjs looked just before sending
+            if time.time() - self.held > 60:  # once, also for a document with several files
+                self.held = time.time()
+                self.say("My last answer in a group was not sent: somebody who is not in your vault joined it.")
+        elif e["ev"] == "command" and e.get("group") and self._paused(e["group"]):
+            print("The agent skipped a message: somebody new is in that group")
         elif e["ev"] == "command" and e["from"] == "owner" and e.get("group"):
             self.inbox.put({**e, "came": time.time()})  # signing in and out only works in your own chat
         elif e["ev"] == "command" and e["from"] == "owner":
@@ -99,7 +110,7 @@ class Agent(Link):
         elif e["ev"] == "deleted":
             self.store.wiped(e["id"])
         elif e["ev"] == "failed":
-            self.say("That didn't send. Please try again in a minute.", e["to"], e.get("group", ""))
+            self.say("That didn't send. Please try again in a minute.", e["to"], e.get("group", ""), plain=True)
 
     # You
     def number(self) -> str:
@@ -144,22 +155,48 @@ class Agent(Link):
         return True
 
     # New groups
+    def others(self, id: str) -> list[str]:
+        """The WhatsApp ids of those in a group who aren't in the vault."""
+        return [x for g in self.groups if g["id"] == id for one in g["others"] for x in one]
+
+    def newcomers(self, g: dict) -> list[list[str]]:
+        """Those in a linked group who aren't in the vault and weren't there when you approved it."""
+        linked = self.vault.groups().get(g["id"])
+        known = set(linked.get("others", [])) if linked else set()
+        return [one for one in g.get("others", []) if not known & set(one)] if linked else []
+
+    def _paused(self, id: str) -> bool:
+        return self.vault.is_open() and any(self.newcomers(g) for g in self.groups if g["id"] == id)
+
+    def settled(self, id: str) -> None:
+        """You decided about this group on the page."""
+        if self.asking and self.asking["id"] == id:
+            self._asked()
+            self.asking = None
+
     def _new_group(self) -> None:
-        """Someone added the agent to a group: ask you, one group at a time. Until you approve, it stays silent there."""
-        if not self.ready() or not self.vault.is_open() or self.asking and (not self.asking["arrived"] or time.time() - self.asking["at"] < 3600):
+        """Someone added the agent to a group, or someone new to a group it answers in: ask you. Until you approve, it is silent
+        there. One question at a time, and the next only after your answer, so "approve" can't be about another group."""
+        if self.asking or not self.ready() or not self.vault.is_open():
             return
-        here, linked, told = {g["id"]: g for g in self.groups}, self.vault.groups(), json.loads(self.store.note("groups") or "[]")
-        g = next((g for i, g in here.items() if i not in linked and i not in told), None)
-        if not g:
-            return
-        families = list(self.vault.families().items())
-        n = g["strangers"]
-        text = (f"👥 I'm in a new group: *{g['name'] or 'no name'}*, {g['size']} people" + (f". *{n} of them {'is' if n == 1 else 'are'} not in your vault*" if n else ", all in your vault")
-                 + ".\nIf you approve, I answer there when someone in your vault tags me, and *everyone in the group sees the answers*.\n\n"
-                 + (f"Reply *approve* to use {families[0][1]}'s documents" if len(families) == 1 else
-                    "Reply with whose documents I may send there:\n" + "\n".join(f"*approve {k}*: {name}" for k, (_, name) in enumerate(families, 1)))
-                 + "\nReply *ignore* to stay silent. You can change this on the vault page, under WhatsApp.")
-        self.asking = {"id": g["id"], "name": g["name"], "families": families, "text": text, "arrived": False, "at": time.time(), "message": ""}
+        linked, told, families = self.vault.groups(), json.loads(self.store.note("groups") or "[]"), self.vault.families()
+        for g in self.groups:
+            if g["id"] in linked:
+                if n := len(self.newcomers(g)):
+                    family = linked[g["id"]]["family"]
+                    return self._ask(g, [(family, families[family])],
+                                     f"👥 *{n} {'person' if n == 1 else 'people'} who {'is' if n == 1 else 'are'} not in your vault* joined the group *{g['name'] or 'no name'}*, so I stopped answering there.\n\n"
+                                     f"Reply *approve* if *everyone in the group* may see {families[family]}'s documents")
+            elif g["ours"] and g["id"] not in told:  # with nobody from the vault in it, there is nobody to answer
+                n, some = g["strangers"], list(families.items())
+                return self._ask(g, some, f"👥 I'm in a new group: *{g['name'] or 'no name'}*, {g['size']} people" + (f". *{n} of them {'is' if n == 1 else 'are'} not in your vault*" if n else ", all in your vault")
+                                 + ".\nIf you approve, I answer there when someone in your vault tags me, and *everyone in the group sees the answers*.\n\n"
+                                 + (f"Reply *approve* to use {some[0][1]}'s documents" if len(some) == 1 else
+                                    "Reply with whose documents I may send there:\n" + "\n".join(f"*approve {k}*: {name}" for k, (_, name) in enumerate(some, 1))))
+
+    def _ask(self, g: dict, families: list[tuple], text: str) -> None:
+        text += "\nReply *ignore* to stay silent. You can change this on the vault page, under WhatsApp."
+        self.asking = {"id": g["id"], "name": g["name"], "others": self.others(g["id"]), "families": families, "text": text, "arrived": False, "message": ""}
         self.asking["message"] = self.say(text)
 
     def _asked(self) -> None:
@@ -176,6 +213,9 @@ class Agent(Link):
         if not g:
             self.say("No group is waiting for an answer. You can see them all on the vault page, under WhatsApp.")
         elif m[1].lower() == "ignore":
+            if self.vault.is_open() and g["id"] in self.vault.groups():
+                self.vault.link_group(g["id"], g["name"], "")
+                self.send_people()
             self._asked()
             self.asking = None
             self.say(f"Okay, I'll stay silent in *{g['name']}*.")
@@ -186,7 +226,7 @@ class Agent(Link):
         else:
             id, name = g["families"][max(k, 1) - 1]
             try:
-                self.vault.link_group(g["id"], g["name"], id)
+                self.vault.link_group(g["id"], g["name"], id, g["others"])
             except VaultError as e:
                 self.say(str(e))
                 return True
@@ -196,11 +236,16 @@ class Agent(Link):
             self.say(f"Done. In *{g['name']}* I'll answer with {name}'s documents when I'm tagged.")
         return True
 
-    def say(self, text: str, to: str = "owner", group: str = "", **more) -> str:
-        """The message's id."""
+    def say(self, text: str, to: str = "owner", group: str = "", plain: bool = False, **more) -> str:
+        """The message's id. In a group, anything but a plain text is sent only if everyone there is in the vault or was approved."""
         id = "3EB0" + secrets.token_hex(9).upper()
         if group:
             more["jid"] = group
+            if not plain:
+                try:
+                    more["allowed"] = self.vault.groups().get(group, {}).get("others", [])
+                except VaultError:  # locked meanwhile
+                    more["allowed"] = []
         self._tell(cmd="send", id=id, text=text, to=to, **more)
         return id
 
@@ -247,7 +292,7 @@ class Agent(Link):
         for a in answers:
             file = {"file": base64.b64encode(a["file"]).decode(), "name": a["name"], "mime": a["mime"]} if "file" in a else {}
             again = "\nIn this group, swipe this message to reply, or tag me." if s["group"] and ASKS.search(a["text"]) else ""
-            self.say(a["text"] + again, s["who"], s["group"], re=s["id"], wipe=a.get("wipe", False), **file)
+            self.say(a["text"] + again, s["who"], s["group"], a.get("plain", False), re=s["id"], wipe=a.get("wipe", False), **file)
         if answers:
             # What was sent, never the number itself.
             said = [a["text"].split("\n")[0].strip("*") + (" (file)" if "file" in a else " (as text)") if a.get("wipe") else a["text"] for a in answers]
@@ -269,7 +314,7 @@ class Agent(Link):
                 except Exception as err:  # never log what they wrote
                     print("The agent could not answer:", type(err).__name__)
                     failed(type(err))
-                    self.say("That didn't work. Please try again in a minute.", e["from"], e.get("group", ""))
+                    self.say("That didn't work. Please try again in a minute.", e["from"], e.get("group", ""), plain=True)
             g = self.asking
             if e["from"] == "owner" and not e.get("group") and g and not g["arrived"]:  # WhatsApp is stricter with messages nobody wrote first for
                 g["message"] = self.say(g["text"])
