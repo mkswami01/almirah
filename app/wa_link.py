@@ -1,15 +1,22 @@
 """Starts and supervises link/agent.mjs, the connection to WhatsApp for the agent's number.
 
 It runs as its own program with no access to the tokens in .env, and may only
-read its own code and use its own folder."""
+read its own code and use its own folder.
+
+Optional: FRONT_SOCKET names the socket file of a front door, a separate program on this computer that has the
+WhatsApp number instead and runs the same agent.mjs, for an admin with other assistants on that number. It says and
+hears the same lines. Two more: "start" links WhatsApp, and "look" asks how a message looks with the names hidden."""
 import json
+import os
 import shutil
+import socket
 import subprocess
 import threading
 import time
 from pathlib import Path
 
 CODE = Path(__file__).resolve().parent / "link"
+FRONT = os.environ.get("FRONT_SOCKET", "")
 
 
 def _node() -> str | None:
@@ -22,15 +29,39 @@ class Link:
         self.folder = folder.resolve()
         self.state, self.qr = "off", None
         self.process = None
+        self.front, self.pipe, self.at_front = FRONT, None, False  # at_front: it is linked there
         self.lock, self.telling = threading.Lock(), threading.Lock()
 
     def on_event(self, e: dict) -> None:
         pass
 
     def linked(self) -> bool:
-        return (self.folder / "linked").exists()
+        return self.at_front if self.front else (self.folder / "linked").exists()
+
+    def resume(self) -> None:
+        """When Almirah starts."""
+        if self.front:
+            threading.Thread(target=self._visit, daemon=True).start()
+        elif self.linked():
+            self.start()
+
+    def _visit(self) -> None:
+        """Stay connected to the front door."""
+        while True:
+            try:
+                with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as s:
+                    s.connect(self.front)
+                    with s.makefile("w", encoding="utf-8") as self.pipe, s.makefile("r", encoding="utf-8") as lines:
+                        self.send_people()
+                        self._hear(lines)
+            except (OSError, ValueError):
+                pass
+            self.pipe, self.state = None, "reconnecting"
+            time.sleep(3)
 
     def start(self) -> None:
+        if self.front:
+            return self._tell(cmd="start")
         with self.lock:
             if self.process and self.process.poll() is None:
                 return
@@ -53,9 +84,10 @@ class Link:
     def _tell(self, **command) -> None:
         try:
             with self.telling:  # one line at a time: your answers and the family's are written by different threads
-                if self.process and self.process.poll() is None:
-                    self.process.stdin.write(json.dumps(command) + "\n")
-                    self.process.stdin.flush()
+                to = self.pipe or self.process and self.process.poll() is None and self.process.stdin
+                if to:
+                    to.write(json.dumps(command) + "\n")
+                    to.flush()
         except (OSError, ValueError):
             pass
 
@@ -63,6 +95,12 @@ class Link:
         pass
 
     def logout(self) -> None:
+        if self.front:
+            self._tell(cmd="logout")
+            for _ in range(200):
+                if self.linked():
+                    time.sleep(.1)
+            return
         if self.process and self.process.poll() is None:
             self._tell(cmd="logout")
             try:
@@ -72,26 +110,34 @@ class Link:
         self.forget()
 
     def forget(self) -> None:
-        for name in ("linked", "login.db", "login.db-wal", "login.db-shm", "login.db-journal"):
+        self.at_front = False
+        for name in () if self.front else ("linked", "login.db", "login.db-wal", "login.db-shm", "login.db-journal"):
             (self.folder / name).unlink(missing_ok=True)
         self.state, self.qr = "off", None
 
-    def _listen(self, process) -> None:
-        for line in process.stdout:
+    def _hear(self, lines) -> None:
+        for line in lines:
             try:
                 e = json.loads(line)
                 if e["ev"] == "skipped":
                     print("The agent skipped a message:", e.get("why"), e.get("type"))
                 elif e["ev"] == "problem":
                     print("WhatsApp link problem:", e.get("what"))
-                elif e["ev"] in ("me", "claim", "command", "sent", "deleted", "failed", "groups", "arrived", "refused", "joined"):
+                elif e["ev"] in ("me", "claim", "command", "sent", "deleted", "failed", "groups", "arrived", "refused", "joined", "look"):
                     self.on_event(e)
                 elif e["ev"] == "state":
+                    if self.front:
+                        if self.linked() and not e["linked"]:
+                            self.forget()
+                        self.at_front = e["linked"]
                     self.state, self.qr = e["state"], e.get("qr")
-                    if self.state == "connected":
+                    if self.state == "connected" and not self.front:
                         (self.folder / "linked").touch(mode=0o600)
             except Exception as err:  # never log what was in the line
                 print("Link message problem:", type(err).__name__)
+
+    def _listen(self, process) -> None:
+        self._hear(process.stdout)
         process.wait()
         if process is not self.process:
             return

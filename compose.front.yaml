@@ -1,0 +1,11 @@
+# Optional, for an admin with other assistants on the same WhatsApp number: a front door on this computer has the number (app/wa_link.py).
+# Start the front door first, then put this in .env:  COMPOSE_FILE=compose.yaml:compose.front.yaml
+services:
+  almirah:
+    environment:
+      FRONT_SOCKET: /front/front.sock
+    volumes: ["front-door:/front:ro"]  # only the socket
+volumes:
+  front-door:
+    name: front-door
+    external: true

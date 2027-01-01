@@ -9,6 +9,8 @@ assert.deepEqual(readCommand(m(own[0], T), me), { from: 'owner', id: 'a', text: 
 assert.equal(readCommand(m('99001:4@lid', T), me).text, 'add eggs');
 assert.equal(readCommand(m('777@lid', T, { remoteJidAlt: own[0] }), me).text, 'add eggs');
 assert.equal(readCommand(m(own[0], { extendedTextMessage: { text: 'dad' } }), me).text, 'dad');
+const Q = { extendedTextMessage: { text: 'remove', contextInfo: { stanzaId: 'X1' } } };
+assert.deepEqual(readCommand(m(own[0], Q), me), { from: 'owner', id: 'a', text: 'remove', quoted: 'X1' }); assert.equal(readCommand(m(me.mom[0], Q), me).quoted, undefined);
 assert.equal(readCommand(m(own[0], { audioMessage: {} }), me).text, '');
 for (const bad of [m('15550100009@s.whatsapp.net', T), m('1203@g.us', T, { participant: own[0] }), m(own[0], T, { fromMe: true }),
   m(own[0], T, { at: now - 90000 }), m(own[0], { reactionMessage: { text: '👍' } }), m(own[0], undefined)]) assert.equal(readCommand(bad, me), null);

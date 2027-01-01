@@ -15,7 +15,7 @@ from activity import Activity, failed, note
 from desk import HELP, Desk
 from graph import END, START, Graph
 from local_model import LocalModel
-from planner import Planner
+from planner import Hidden, Planner
 from vault import VaultError
 from wa_link import Link
 
@@ -105,6 +105,9 @@ class Agent(Link):
             self.inbox.put({**e, "came": time.time()})
         elif e["ev"] == "command":
             self.family.put({**e, "came": time.time()})
+        elif e["ev"] == "look":  # from the front door, before an AI decides which assistant your message is for (wa_link.py)
+            hidden, names = Hidden(self.vault.people() if self.vault.is_open() else []).hide_each(e["text"])
+            self._tell(cmd="looked", id=e["id"], hidden=hidden, names=names, pending=self.desk.pending("owner"))
         elif e["ev"] == "sent":
             self.store.wipe_later(e["id"], e["jid"])
         elif e["ev"] == "deleted":

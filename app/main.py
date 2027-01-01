@@ -31,8 +31,7 @@ FILES = ("/api/vault/file", "/api/vault/restore")
 async def running(_):
     if not vault.exists():
         print(f"\n  Your setup code is {door.setup}\n  Enter it on the page. Only someone who sees this can set Almirah up.\n")
-    if agent.linked():
-        agent.start()
+    agent.resume()
     threading.Thread(target=_watch, daemon=True).start()
     papers.start()
     yield

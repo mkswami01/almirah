@@ -8,6 +8,7 @@ get() { local v; v=$([ -f .env ] && sed -n "s/^$1=//p" .env | tail -1 || true); 
 export AGENT_CLAUDE_MODEL="$(get AGENT_CLAUDE_MODEL)" AGENT_API_KEY="$(get AGENT_API_KEY)"
 if [ "$AGENT_CLAUDE_MODEL" != off ]; then export AGENT_CLAUDE_TOKEN="$(get CLAUDE_CODE_OAUTH_TOKEN)"; fi
 unset CLAUDE_CODE_OAUTH_TOKEN
+export FRONT_SOCKET="$(get FRONT_SOCKET)"  # optional, see app/wa_link.py
 export PYTHONUNBUFFERED=1  # problems show up in the log straight away
 umask 077
 export VAULT_PRIVATE="${VAULT_PRIVATE:-$PWD/private}"; mkdir -p "$VAULT_PRIVATE"

@@ -35,5 +35,7 @@ export function readCommand(m, people, here = {}, skip = () => {}, now = Date.no
   if (!c || c.reactionMessage || c.protocolMessage) return no('not a text');
   let text = c.conversation || c.extendedTextMessage?.text || '';
   if (group) for (const i of me) text = text.replaceAll('@' + i.split('@')[0], ' ');  // the tag itself
-  return { from, id: k.id, text: text.trim().slice(0, 2000), ...(group ? { group } : {}) };
+  // Which message they swiped on, only for the owner's own chat: behind a front door it may be another assistant's, see wa_link.py.
+  const quoted = from === 'owner' && !group && about?.stanzaId;
+  return { from, id: k.id, text: text.trim().slice(0, 2000), ...(group ? { group } : {}), ...(quoted ? { quoted: String(quoted).slice(0, 100) } : {}) };
 }

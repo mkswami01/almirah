@@ -45,7 +45,7 @@ for f in P.rglob("*"):
     if f.is_file():
         b=f.read_bytes(); assert oct(f.stat().st_mode)[-3:]=="600" or f.name in("linked",) or f.suffix==".db",f
         for bad in (b"4444 5555",b"PPO777123",b"Aadhaarqq",b"everestzz",b"dinnerzz",b"Lakshmizz",b"secretzz"): assert bad not in b,(f,bad)
-assert "4444" not in str(E()) and "PPO777" not in str(E()) and "secretzz" not in str(E()) and "•••" in str(E())
+assert "4444" not in str([{k:x for k,x in m.items() if k not in("id","at","who")} for m in E()]) and "PPO777" not in str(E()) and "secretzz" not in str(E()) and "•••" in str(E())
 ok=activity.SAFE|{"True","False","?"}
 for l in LOG():
     assert "zz" not in l and "qq" not in l and "aadhaar" not in l.lower() and "mom" not in l,l

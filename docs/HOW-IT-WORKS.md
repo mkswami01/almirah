@@ -64,6 +64,8 @@ Nothing is sent while the vault is locked, because the names to hide are in it, 
 
 To change what it does, add or move a node:
 
+- `app/wa_link.py`, `_visit()`: optional, off unless `FRONT_SOCKET` is set (`compose.front.yaml`). A front door, a separate program on the same computer, then has the WhatsApp number, for
+  someone with other assistants on it. Almirah still answers everything itself. The front door carries the messages and documents to WhatsApp, as `agent.mjs` does. Test: `test_front.py`.
 - `app/agent.py`, `_build()`: the whole agent (sender, open question, documents, reply).
 - `app/desk.py`, `_build()`: the documents (rules, Claude and match, or local model and check, then confirm, list or send).
 - `app/graph.py`: what they are made with. Every node is recorded on the Activity page. A new one needs a name in `LABELS` in `activity.py`; `test_activity.py` fails without it.

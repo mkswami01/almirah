@@ -111,6 +111,7 @@ class Hidden:
                         self.names.setdefault(key, set()).add(p["id"])
         self.who: dict[str, tuple[set[str], bool]] = {}  # PERSON_1: whose it can be, and if it was spelled as saved
         self.numbers: dict[str, str] = {}
+        self.said: list[str] = []  # the names that were hidden, one by one, as they were written
 
     def _named(self, word: str) -> tuple[set[str], bool, str]:
         for w in (word, word[:-1] if word[-1:] in "sS" else ""):  # "meenas aadhaar"
@@ -131,24 +132,38 @@ class Hidden:
             ids, exact, base = self._named(word) if word[0].isalpha() else (set(), False, "")
             if ids:
                 if run and (both := run[0] & ids):
-                    run = (both, run[1] or exact, "")
+                    run = (both, run[1] or exact, "", run[3] + run[2] + base)
                 else:
                     out += self._tag(run)
-                    run = (ids, exact, "")
+                    run = (ids, exact, "", base)
                 if base != word:  # "meenas aadhaar" is "PERSON_1's aadhaar"
                     out, run = out + self._tag(run) + "'s", None
             elif run and word == " " and not run[2]:
-                run = (*run[:2], word)
+                run = (*run[:2], word, run[3])
             else:
                 out += self._tag(run) + word
                 run = None
             i += 1
         return self._numbers(out + self._tag(run))
 
+    def hide_each(self, text: str) -> tuple[str, dict[str, str]]:
+        """The same, with a tag of its own for each place, and what was there: to put the names back."""
+        names, numbers, said = {}, {}, iter(())
+
+        def own(m):
+            tag = f"{m[1]}_{len(names) + 1}"
+            names[tag] = next(said) if m[1] == "PERSON" else numbers[m[0]]
+            return tag
+        text = re.sub(r"\b(PERSON|NUMBER)_(?=\d)", r"\1 ", text)  # written by hand: not one of ours
+        hidden = self.hide(text)
+        said, numbers = iter(self.said), {tag: number for number, tag in self.numbers.items()}
+        return re.sub(r"\b(PERSON|NUMBER)_\d+", own, hidden), names
+
     def _tag(self, run) -> str:
         if not run:
             return ""
-        ids, exact, after = run
+        ids, exact, after, said = run
+        self.said.append(said)
         tag = next((t for t, x in self.who.items() if x == (ids, exact)), "") or f"PERSON_{len(self.who) + 1}"
         self.who[tag] = (ids, exact)
         return tag + after
